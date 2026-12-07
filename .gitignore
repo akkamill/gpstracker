@@ -18,3 +18,8 @@ local.properties
 
 # Local secrets for docker compose
 .env
+
+# Release signing key settings (passwords)
+keystore.properties
+*.jks
+*.keystore

@@ -1,0 +1,2 @@
+# Extra keep rules for the release build (R8).
+# The libraries we use bring their own rules; this file only adds what they miss.
