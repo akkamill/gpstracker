@@ -4,6 +4,8 @@ import com.example.gpstracker.server.accounts.Account
 import com.example.gpstracker.server.accounts.PostgresAccountRepository
 import com.example.gpstracker.server.auth.AccountService
 import com.example.gpstracker.server.auth.DemoAccount
+import com.example.gpstracker.server.auth.KeycloakUserDirectory
+import com.example.gpstracker.server.auth.Registrations
 import com.example.gpstracker.server.auth.TokenIssuer
 import com.example.gpstracker.server.db.Database
 import com.example.gpstracker.server.reports.PostgresReportStore
@@ -66,6 +68,9 @@ fun main() {
     val deps = ServerDependencies(
         accounts = accounts,
         signIn = TokenIssuer.remote(config.oidcIssuer, config.oidcJwksUrl, config.oidcAudience),
+        registrations = Registrations(
+            config.oidcClientSecret?.let { KeycloakUserDirectory(config.oidcInternalUrl, config.oidcClientId, it) },
+        ),
         databaseUp = { Database.isUp(dataSource) },
         support = SupportHub(PostgresSupportRepository(dataSource)),
         reports = ReportService(PostgresReportStore(dataSource)),
@@ -73,6 +78,11 @@ fun main() {
         agentKey = config.supportAgentKey,
     )
     if (config.seedDemoReports) keepDemoReports(deps.reports)
-    tracer.info("server starting", "port" to config.port, "signIn" to config.oidcIssuer)
+    tracer.info(
+        "server starting",
+        "port" to config.port,
+        "signIn" to config.oidcIssuer,
+        "createAccount" to (config.oidcClientSecret != null),
+    )
     embeddedServer(Netty, port = config.port) { driveMetrics(deps) }.start(wait = true)
 }

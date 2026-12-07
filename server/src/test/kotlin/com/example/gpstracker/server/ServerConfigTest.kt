@@ -31,6 +31,18 @@ class ServerConfigTest {
     }
 
     @Test
+    fun `inside Docker the server reaches the sign-in service by another address`() {
+        val config = ServerConfig.fromEnvironment(
+            env + ("OIDC_INTERNAL_URL" to "http://keycloak:8080/realms/drivemetrics") + ("OIDC_CLIENT_SECRET" to "s3cret"),
+        )
+        assertEquals("https://sign-in.example.org/realms/drivemetrics", config.oidcIssuer)
+        assertEquals("http://keycloak:8080/realms/drivemetrics/protocol/openid-connect/certs", config.oidcJwksUrl)
+        assertEquals("drivemetrics-server", config.oidcClientId)
+        assertEquals("s3cret", config.oidcClientSecret)
+        assertEquals(null, ServerConfig.fromEnvironment(env).oidcClientSecret)
+    }
+
+    @Test
     fun `refuses to start without a database or a sign-in service`() {
         assertThrows(IllegalStateException::class.java) { ServerConfig.fromEnvironment(env - "DATABASE_URL") }
         assertThrows(IllegalStateException::class.java) { ServerConfig.fromEnvironment(env - "OIDC_ISSUER") }
@@ -38,6 +50,7 @@ class ServerConfigTest {
 
     @Test
     fun `secrets are not printed`() {
-        assertFalse("db-password" in ServerConfig.fromEnvironment(env).toString())
+        val text = ServerConfig.fromEnvironment(env + ("OIDC_CLIENT_SECRET" to "s3cret")).toString()
+        assertFalse("db-password" in text || "s3cret" in text)
     }
 }

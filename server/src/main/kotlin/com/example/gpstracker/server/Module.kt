@@ -2,8 +2,10 @@ package com.example.gpstracker.server
 
 import com.example.gpstracker.model.api.ApiError
 import com.example.gpstracker.model.api.HealthResponse
+import com.example.gpstracker.model.api.RegisterRequest
 import com.example.gpstracker.server.auth.AccountService
 import com.example.gpstracker.server.auth.Driver
+import com.example.gpstracker.server.auth.Registrations
 import com.example.gpstracker.server.auth.SignedInUser
 import com.example.gpstracker.server.auth.TokenIssuer
 import com.example.gpstracker.server.auth.driverId
@@ -26,8 +28,10 @@ import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.get
+import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
@@ -50,21 +54,24 @@ class ServerDependencies(
     val trips: TripStore,
     /** The support team's key for the chat page; null turns the page's chat off. */
     val agentKey: String?,
+    /** The app's Create account form; without a user directory it answers "not possible right now". */
+    val registrations: Registrations = Registrations(null),
 )
 
 /**
  * The server's endpoints:
  *
  * - `GET  /health`              is the server up, and can it reach the database?
+ * - `POST /api/auth/register`   the app's Create account form: creates the user in the sign-in service
  * - `GET  /api/me`              the signed-in account (needs "Authorization: Bearer <token>")
- *
- * Tokens come from the sign-in service (Keycloak): accounts, passwords and registration live
- * there. A driver's first request with a valid token creates their account here.
  * - `WS   /api/support/chat`    a driver's support chat (needs the token)
  * - `WS   /api/support/agent`   the support team's side of all chats (needs the team's key)
  * - `/api/reports`              shared road reports (see ReportRoutes)
  * - `/api/trips`                each driver's trip history (see TripRoutes)
  * - `GET  /support`             the support team's web page
+ *
+ * Tokens come from the sign-in service (Keycloak): accounts and passwords live there. A driver's
+ * first request with a valid token creates their account here.
  */
 fun Application.driveMetrics(deps: ServerDependencies) {
     val tracer = Tracing.tracer("server")
@@ -120,6 +127,7 @@ fun Application.driveMetrics(deps: ServerDependencies) {
             )
         }
         route("/api") {
+            post("/auth/register") { call.respond(HttpStatusCode.Created, deps.registrations.register(call.receive<RegisterRequest>())) }
             authenticate(TOKEN_AUTH) {
                 get("/me") { call.respond(deps.accounts.account(call.driverId())) }
                 driverChat(deps.support)

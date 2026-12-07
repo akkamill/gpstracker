@@ -93,6 +93,7 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-admin}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SIGN_IN_CLIENT_SECRET: ${SIGN_IN_CLIENT_SECRET:-local-server-secret}
     volumes:
       - ./keycloak/configure.sh:/configure.sh:ro
     depends_on:
@@ -109,7 +110,9 @@ services:
       # Sign-in tokens come from Keycloak: the server checks their signature with Keycloak's
       # public keys (fetched inside Docker) and that they were issued for this server.
       OIDC_ISSUER: ${KEYCLOAK_URL:-http://localhost:8180}/realms/drivemetrics
-      OIDC_JWKS_URL: http://keycloak:8080/realms/drivemetrics/protocol/openid-connect/certs
+      # Keycloak inside Docker: its public keys, and creating users for the app's Create account form
+      OIDC_INTERNAL_URL: http://keycloak:8080/realms/drivemetrics
+      OIDC_CLIENT_SECRET: ${SIGN_IN_CLIENT_SECRET:-local-server-secret}
       OIDC_AUDIENCE: drivemetrics-server
       # eight weeks of trips for demo@drivemetrics.app (the account itself is in Keycloak)
       SEED_DEMO_ACCOUNT: "true"

@@ -3,10 +3,15 @@ package com.example.gpstracker.server
 import com.example.gpstracker.model.api.AccountInfo
 import com.example.gpstracker.model.api.ApiError
 import com.example.gpstracker.model.api.HealthResponse
+import com.example.gpstracker.model.api.RegisterRequest
+import com.example.gpstracker.model.api.RegisterResponse
 import com.example.gpstracker.server.accounts.Account
 import com.example.gpstracker.server.accounts.InMemoryAccountRepository
 import com.example.gpstracker.server.auth.AccountService
+import com.example.gpstracker.server.auth.Registration
+import com.example.gpstracker.server.auth.Registrations
 import com.example.gpstracker.server.auth.TestSignIn
+import com.example.gpstracker.server.auth.UserDirectory
 import com.example.gpstracker.server.reports.InMemoryReportStore
 import com.example.gpstracker.server.reports.ReportService
 import com.example.gpstracker.server.support.InMemorySupportRepository
@@ -20,7 +25,10 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.setBody
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
@@ -39,6 +47,16 @@ class ServerApiTest {
     private var databaseUp = true
     private val accounts = InMemoryAccountRepository()
     private val ona = UUID.randomUUID().toString()
+
+    /** The sign-in service's users, as the server creates them; null when the service is down. */
+    private val created = mutableListOf<String>()
+    private var users: UserDirectory? = UserDirectory { first, last, email, password ->
+        when {
+            password.length < 8 -> Registration.PasswordRefused("Invalid password: minimum length 8.")
+            created.any { it.endsWith(" $email") } -> Registration.EmailTaken
+            else -> Registration.Created.also { created += "$first $last $email" }
+        }
+    }
 
     @Before
     fun setUp() {
@@ -60,6 +78,9 @@ class ServerApiTest {
                     trips = InMemoryTripStore(),
                     support = SupportHub(InMemorySupportRepository()),
                     agentKey = null,
+                    registrations = Registrations { first, last, email, password ->
+                        users?.create(first, last, email, password) ?: Registration.Unavailable
+                    },
                 ),
             )
         }
@@ -127,6 +148,41 @@ class ServerApiTest {
     @Test
     fun `the old password endpoints are gone`() = api { client ->
         listOf("/api/auth/sign-up", "/api/auth/sign-in").forEach { assertEquals(HttpStatusCode.NotFound, client.post(it).status) }
+    }
+
+    private suspend fun HttpClient.register(request: RegisterRequest) = post("/api/auth/register") {
+        contentType(ContentType.Application.Json)
+        setBody(request)
+    }
+
+    private val newOna = RegisterRequest(" Ona ", "Petraitė", " Ona@Example.com ", "ona12345")
+
+    @Test
+    fun `create account makes the user in the sign-in service`() = api { client ->
+        val answer = client.register(newOna)
+        assertEquals(HttpStatusCode.Created, answer.status)
+        assertEquals(RegisterResponse("ona@example.com"), answer.body<RegisterResponse>())
+        assertEquals(listOf("Ona Petraitė ona@example.com"), created)
+        // no account on this server yet: that comes with the first sign-in
+        assertEquals(null, accounts.findByEmail("ona@example.com"))
+    }
+
+    @Test
+    fun `create account explains what is wrong`() = api { client ->
+        client.register(newOna)
+        val cases = listOf(
+            newOna to (HttpStatusCode.Conflict to ApiError.EMAIL_TAKEN),
+            newOna.copy(email = "jonas@example.com", password = "short") to (HttpStatusCode.BadRequest to ApiError.WEAK_PASSWORD),
+            newOna.copy(lastName = " ") to (HttpStatusCode.BadRequest to ApiError.INVALID_INPUT),
+            newOna.copy(email = "ona@") to (HttpStatusCode.BadRequest to ApiError.INVALID_INPUT),
+        )
+        cases.forEach { (request, expected) ->
+            val answer = client.register(request)
+            assertEquals("$request", expected, answer.status to answer.body<ApiError>().code)
+        }
+        assertEquals("Invalid password: minimum length 8.", client.register(cases[1].first).body<ApiError>().message)
+        users = null
+        assertEquals(HttpStatusCode.ServiceUnavailable, client.register(newOna.copy(email = "x@example.com")).status)
     }
 
     @Test
