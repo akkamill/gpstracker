@@ -4,11 +4,14 @@ import com.example.gpstracker.ui.model.SessionState
 import kotlinx.coroutines.flow.StateFlow
 
 enum class AuthFailure {
-    InvalidCredentials,
+    /** The email belongs to an older account that the sign-in service has not confirmed as theirs. */
     EmailTaken,
 
-    /** No answer from the server: no network, or the server is not running. */
+    /** No answer from the server or the sign-in service: no network, or not running. */
     ServerUnreachable,
+
+    /** The sign-in page reported an error. */
+    SignInFailed,
 
     /** The server answered, but could not do it. */
     ServerError,
@@ -20,9 +23,11 @@ class AuthException(val failure: AuthFailure) : Exception(failure.name)
 interface AuthRepository {
     val session: StateFlow<SessionState>
 
-    suspend fun signIn(email: String, password: String): Result<Unit>
-
-    suspend fun signUp(name: String, email: String, password: String): Result<Unit>
+    /**
+     * Finishes a sign-in with the tokens from the sign-in service: the server opens the driver's
+     * account, creating it on their first sign-in.
+     */
+    suspend fun completeSignIn(tokens: SignInTokens): Result<Unit>
 
     fun continueAsGuest()
 

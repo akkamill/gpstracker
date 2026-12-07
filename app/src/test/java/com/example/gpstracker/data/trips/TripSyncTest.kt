@@ -4,6 +4,7 @@ import com.example.gpstracker.data.local.TripSyncStore
 import com.example.gpstracker.model.trip.SavedTrip
 import com.example.gpstracker.simulator.history.DemoHistory
 import com.example.gpstracker.testing.FakeServer
+import com.example.gpstracker.testing.tokensOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -42,13 +43,13 @@ class TripSyncTest {
             trips.forEach { if (it.id !in ids(owner)) add(owner, it, synced = true) }
     }
 
-    private val server = FakeServer().apply { addAccount("Ona", "ona@example.com", "abcd1234") }
+    private val server = FakeServer().apply { addAccount("Ona", "ona@example.com") }
     private val store = FakeStore()
     private val account = MutableStateFlow<String?>("id-1")
     private var token: String? = "token-ona@example.com"
     private val history = DemoHistory.build(nowMs = 1_700_000_000_000L)
 
-    private fun TestScope.sync() = TripSync(server.api, store, account, { token }, backgroundScope)
+    private fun TestScope.sync() = TripSync(server.api, store, account, tokensOf { token }, backgroundScope)
 
     @Test
     fun `trips made on this phone go to the server once`() = runTest {

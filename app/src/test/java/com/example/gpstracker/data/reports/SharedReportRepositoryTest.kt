@@ -6,6 +6,7 @@ import com.example.gpstracker.model.reports.ReportType
 import com.example.gpstracker.model.reports.RoadReport
 import com.example.gpstracker.testing.FakeReportDao
 import com.example.gpstracker.testing.FakeServer
+import com.example.gpstracker.testing.tokensOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -15,7 +16,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharedReportRepositoryTest {
-    private val server = FakeServer().apply { addAccount("Ona", "ona@example.com", "abcd1234") }
+    private val server = FakeServer().apply { addAccount("Ona", "ona@example.com") }
     private var token: String? = "token-ona@example.com"
     private val here = LatLon(54.9, 23.9)
 
@@ -26,7 +27,7 @@ class SharedReportRepositoryTest {
     private fun TestScope.repository(demo: List<RoadReport> = emptyList()): SharedReportRepository {
         val local = StoredReportRepository(FakeReportDao(), backgroundScope, demo, InMemoryReportRepository(clock = { 0 }))
         testScheduler.runCurrent()
-        return SharedReportRepository(local, server.api, { token }, backgroundScope, position = { here })
+        return SharedReportRepository(local, server.api, tokensOf { token }, backgroundScope, position = { here })
     }
 
     @Test

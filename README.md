@@ -15,7 +15,8 @@ money wasted by harsh driving, and compares you with a simulated benchmark drive
 - **Trips**: history with scores, and trip details with events, fuel estimate and tips;
   kept per account and synced with the server.
 - **Insights**: your score against a simulated benchmark, and fuel and money estimates.
-- **Account**: sign in, sign up or try the demo; vehicle settings; crash alert demo.
+- **Account**: sign in or create an account on the sign-in page (email and password, or
+  Google), or try the demo without one; vehicle settings; crash alert demo.
 - **Support**: a live chat with the support team, who answer from a web page.
 
 Trips start and end by themselves from the car's data, so there is no start or end button.
@@ -53,7 +54,10 @@ A three-minute walk through the app for a presentation is in [docs/demo-script.m
   map data credit is behind the (i) button on the map)
 - Android location and sensor APIs (GPS, gyroscope, accelerometer), the address lookup
   (geocoder) and a foreground service, for the phone as a sensor
-- Server: Ktor, PostgreSQL, Flyway migrations, JWT sign-in, run with Docker Compose
+- Server: Ktor, PostgreSQL, Flyway migrations, run with Docker Compose
+- Sign-in: OAuth 2.0 and OpenID Connect with Keycloak (accounts, registration, Google as a
+  second way in); AppAuth on the phone opens the sign-in page in a browser tab and uses PKCE;
+  the server accepts only tokens signed by Keycloak
 - Gradle with a version catalog
 - JUnit, coroutine test helpers, Compose UI tests, Room tests on the device and
   PostgreSQL tests in Docker (Testcontainers)
@@ -74,15 +78,28 @@ flowchart LR
     end
     subgraph docker["Docker on the computer"]
         server["Ktor server<br/>(:server)"] <--> pg[("PostgreSQL")]
+        kc["Keycloak<br/>(sign-in)"] <--> pg
     end
     repo <-- "HTTP: accounts, trips, reports<br/>WebSocket: support chat" --> server
+    ui -- "sign-in page<br/>(browser tab)" --> kc
+    repo <-- "tokens" --> kc
+    server -- "public keys" --> kc
+    google["Google<br/>(optional)"] <-- "Sign in with Google" --> kc
     agent["Support team's<br/>web page"] <-- "WebSocket" --> server
 ```
 
 The phone works on its own copy of everything, so the app keeps working without the server;
 what was not sent yet goes out when the connection is back. The app and the server exchange
 the same classes from `:model` as JSON, and the server uses the same rules from `:domain`
-(scoring, report lifetimes, password hashing), so both sides always agree.
+(scoring, report lifetimes), so both sides always agree.
+
+**Signing in.** Passwords never reach the app or its server. "Sign in" and "Create account"
+open Keycloak's page in a browser tab (OAuth 2.0 authorization code flow with PKCE). Keycloak
+returns the driver to the app with a one-time code, which the app exchanges for tokens: an
+access token that works for 15 minutes and is sent with every request to the server, and a
+refresh token that gets a new access token without asking again. The server checks each
+access token's signature with Keycloak's public key, and that it was issued for this server
+and has not expired; a driver's first request creates their account on the server.
 
 ```mermaid
 flowchart TD
@@ -102,9 +119,10 @@ gpstracker/
 ├── telematics/             Vehicle tracker data format (AVL records), the phone's own readings, and their conversion
 ├── domain/                 Driving rules: events, score, trip detection
 ├── simulator/              A simulated car with a tracker, driving routes in Kaunas
+├── keycloak/               The sign-in realm (app client, registration, demo user) and the Google setup step
 ├── server/                 The project's server (Ktor + PostgreSQL), packed as a Docker image
 │   └── src/main/kotlin/.../server/
-│       ├── auth/, accounts/ Sign-up, sign-in, tokens
+│       ├── auth/, accounts/ Checks sign-in tokens, links each driver to an account
 │       ├── support/        Support chat over WebSockets
 │       ├── reports/        Shared road reports
 │       ├── trips/          Each driver's trip history
@@ -123,7 +141,7 @@ gpstracker/
 │       │   ├── drive/      Runs the driving rules and prepares data for the screens
 │       │   ├── estimate/   Fuel estimate, benchmark, insights
 │       │   ├── reports/    Road reports: warnings ahead, saving, sharing, votes
-│       │   ├── auth/       Sign-in through the server, saved session
+│       │   ├── auth/       Sign-in page (AppAuth), token renewal, saved session
 │       │   └── fake/       Preview data
 │       └── ui/
 │           ├── theme/      Colors, fonts, shapes
@@ -155,9 +173,8 @@ ViewModels and hands each one what it needs, so tests can pass in fakes instead.
 | --- | --- | --- |
 | Trip history (route and events) | Room table `trips` and `trip_events` | Kept per account (or demo mode); events are deleted with their trip |
 | Road reports | Room table `road_reports` | Expired and voted-away reports are removed |
-| Accounts | Room table `accounts` | Passwords are only kept as salted PBKDF2 hashes |
 | Settings and vehicle profile | DataStore file `settings` | |
-| Who is signed in | DataStore file `session` | Only the email, never a password |
+| Who is signed in | DataStore file `session` | Name, email and the sign-in tokens, never a password; left out of backups |
 
 Demo mode starts with eight weeks of demo trips on the simulator's routes, so Trips and
 Insights have something to show; a new account starts empty. A signed-in driver's trips are
@@ -235,40 +252,54 @@ rules in `config/detekt/detekt.yml`; both explain each change from the defaults.
 
 ## Run the server
 
-The server runs in Docker on your computer: one container for PostgreSQL, one for the server.
+The server runs in Docker on your computer: PostgreSQL, Keycloak (sign-in) and the server.
 Requirements: Docker Desktop (running) and JDK 17.
 
 ```bash
 ./gradlew :server:installDist      # build the server
-docker compose up --build -d       # start PostgreSQL and the server
+docker compose up --build -d       # start PostgreSQL, Keycloak and the server (Keycloak takes ~30 s)
 curl http://localhost:8080/health  # {"status":"ok","database":"up"}
 docker compose logs -f server      # follow the server's log
 docker compose down                # stop; the data stays in the "db-data" volume
 ```
 
-The app talks to `http://localhost:8080`. Once per emulator start (or after plugging in a phone),
-connect the device's `localhost` to your computer:
+The app talks to the server at `http://localhost:8080` and to Keycloak at
+`http://localhost:8180`. Once per emulator start (or after plugging in a phone), connect the
+device's `localhost` to your computer:
 
 ```bash
-adb reverse tcp:8080 tcp:8080
+adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180
 ```
 
 This works the same for the emulator and a USB phone. (The emulator's usual address for the
 computer, `10.0.2.2`, is a local network address, and Android 17 blocks apps from those without
-an extra permission.) To use another server, build with `./gradlew installDebug -PserverUrl=https://...`.
+an extra permission.) To use another server, build with
+`./gradlew installDebug -PserverUrl=https://... -PsignInUrl=https://.../realms/drivemetrics`.
 
-Sign in with the demo account `demo@drivemetrics.app` / `demo1234` (the server creates it),
-create an account, or choose **Try the demo**, which works without the server.
+Sign in with the demo account `demo@drivemetrics.app` / `demo1234` (it is in Keycloak; the
+server gives it eight weeks of demo trips on its first sign-in), create an account on the
+sign-in page, or choose **Try the demo**, which works without the server.
 The passwords in `compose.yaml` are for local development only; to use your own, copy
 `.env.example` to `.env` and fill it in (`.env` is not committed). Tables are created and
 updated by the numbered scripts in `server/src/main/resources/db/migration` when the server starts.
 
+**Keycloak.** The realm `drivemetrics` is created from `keycloak/drivemetrics-realm.json` on the
+first start: the app's client (public, PKCE only, returns to `com.example.gpstracker:/oauth2redirect`),
+registration with the email as the user name, a password rule (8 characters with a digit) and
+the demo user. The admin console is <http://localhost:8180/admin> (user `admin`, password
+`local-admin` or `KEYCLOAK_ADMIN_PASSWORD`).
+
+**Sign in with Google** (optional). In the Google Cloud console, create an OAuth client of type
+*Web application* with the redirect URI
+`http://localhost:8180/realms/drivemetrics/broker/google/endpoint`, then put its ID and secret
+in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and run `docker compose up -d`.
+A setup step (`keycloak/configure.sh`) then adds the Google button to the sign-in page; with
+the two values empty it removes it again. The secret stays in `.env`, never in git.
+
 | Endpoint | What it does |
 | --- | --- |
 | `GET /health` | Is the server up, and can it reach the database? |
-| `POST /api/auth/sign-up` | Creates an account (name, email, password); returns a token |
-| `POST /api/auth/sign-in` | Returns a token for the right email and password |
-| `GET /api/me` | The signed-in account; needs `Authorization: Bearer <token>` |
+| `GET /api/me` | The signed-in account; needs `Authorization: Bearer <token>` with a token from Keycloak |
 | `WS /api/support/chat` | A driver's support chat (WebSocket); needs the token |
 | `WS /api/support/agent?key=...` | The support team's side of every chat; needs the team's key |
 | `GET /support` | The support team's web page |
@@ -334,8 +365,9 @@ Requirements: Android Studio (or JDK 17 and the Android SDK) and an emulator or 
 ./gradlew installDebug
 ```
 
-Then open **DriveMetrics**. Choose **Try the demo**, or sign in with
-`demo@drivemetrics.app` / `demo1234`. A full demo loop takes about three minutes: the car
+Then open **DriveMetrics**. Choose **Try the demo**, or tap **Sign in** and use
+`demo@drivemetrics.app` / `demo1234` on the sign-in page (this needs the server and Keycloak
+running, see above). A full demo loop takes about three minutes: the car
 parks, a trip starts by itself, the car drives and the trip ends by itself.
 
 ### Release build

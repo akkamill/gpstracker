@@ -41,9 +41,13 @@ data class SupportChatState(
     val pending: List<PendingMessage> = emptyList(),
 )
 
-/** Gives the signed-in account's token, or null in demo mode. */
-fun interface TokenProvider {
-    fun currentToken(): String?
+/** The signed-in account and a token for it; both null in demo mode or when signed out. */
+interface TokenProvider {
+    /** Who is signed in (the account id), at once and without network. */
+    fun currentAccount(): String?
+
+    /** A token the server accepts, renewed first when it is about to run out. */
+    suspend fun currentToken(): String?
 }
 
 /**
@@ -69,7 +73,7 @@ class SupportChatRepository(
     private var job: Job? = null
     private var users = 0
     private var outgoing: Channel<ChatClientEvent>? = null
-    private var lastToken: String? = null
+    private var lastAccount: String? = null
 
     /** The chat screen opened. Call [close] when it closes. */
     fun open() = synchronized(lock) {
@@ -104,9 +108,10 @@ class SupportChatRepository(
                 return
             }
             // another account signed in: its chat starts empty
-            if (token != lastToken) {
-                if (lastToken != null) _state.value = SupportChatState()
-                lastToken = token
+            val account = tokens.currentAccount()
+            if (account != lastAccount) {
+                if (lastAccount != null) _state.value = SupportChatState()
+                lastAccount = account
             }
             _state.update { it.copy(connection = ChatConnection.Connecting) }
             val channel = Channel<ChatClientEvent>(Channel.UNLIMITED).also { outgoing = it }

@@ -2,6 +2,7 @@ package com.example.gpstracker.di
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.gpstracker.data.auth.AuthRepository
+import com.example.gpstracker.data.auth.SignInService
 import com.example.gpstracker.data.drive.DriveRepository
 import com.example.gpstracker.data.reports.RoadReportService
 import com.example.gpstracker.data.settings.SettingsRepository
@@ -21,6 +22,7 @@ class KoinGraphTest {
     fun everyRepositoryCanBeCreated() {
         assertNotNull(koin.get<SettingsRepository>())
         assertNotNull(koin.get<AuthRepository>())
+        assertNotNull(koin.get<SignInService>())
         assertNotNull(koin.get<TripHistory>())
         assertNotNull(koin.get<RoadReportService>())
         assertNotNull(koin.get<DriveRepository>())

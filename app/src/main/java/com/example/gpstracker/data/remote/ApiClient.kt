@@ -2,10 +2,7 @@ package com.example.gpstracker.data.remote
 
 import com.example.gpstracker.model.api.AccountInfo
 import com.example.gpstracker.model.api.ApiError
-import com.example.gpstracker.model.api.AuthResponse
 import com.example.gpstracker.model.api.NewReportRequest
-import com.example.gpstracker.model.api.SignInRequest
-import com.example.gpstracker.model.api.SignUpRequest
 import com.example.gpstracker.model.api.VoteRequest
 import com.example.gpstracker.model.geo.LatLon
 import com.example.gpstracker.model.reports.RoadReport
@@ -36,7 +33,7 @@ import kotlinx.serialization.json.Json
 sealed interface ApiResult<out T> {
     data class Success<T>(val value: T) : ApiResult<T>
 
-    /** The server answered with an error, such as a wrong password. */
+    /** The server answered with an error, such as a refused sign-in. */
     data class Failure(val status: Int, val error: ApiError) : ApiResult<Nothing>
 
     /** No answer: no network, the server is not running, or it took too long. */
@@ -51,14 +48,6 @@ sealed interface ApiResult<out T> {
 class ApiClient(private val http: HttpClient, baseUrl: String) {
     private val tracer = Tracing.tracer("app")
     private val base = baseUrl.trimEnd('/')
-
-    suspend fun signUp(request: SignUpRequest): ApiResult<AuthResponse> = call {
-        http.post("$base/api/auth/sign-up") { json(request) }
-    }
-
-    suspend fun signIn(request: SignInRequest): ApiResult<AuthResponse> = call {
-        http.post("$base/api/auth/sign-in") { json(request) }
-    }
 
     suspend fun me(token: String): ApiResult<AccountInfo> = call {
         http.get("$base/api/me") { bearerAuth(token) }

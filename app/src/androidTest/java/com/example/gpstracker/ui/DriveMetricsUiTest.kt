@@ -15,8 +15,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.gpstracker.data.fake.PreviewStates
-import com.example.gpstracker.ui.auth.signin.SignInScreen
-import com.example.gpstracker.ui.auth.signup.SignUpScreen
+import com.example.gpstracker.ui.auth.welcome.WelcomeScreen
 import com.example.gpstracker.ui.crash.CrashAlertOverlay
 import com.example.gpstracker.ui.drive.DriveScreen
 import com.example.gpstracker.ui.insights.InsightsScreen
@@ -243,24 +242,30 @@ class DriveMetricsUiTest {
     }
 
     @Test
-    fun signInShowsWrongPasswordError() {
+    fun welcomeOffersSignInAndTheDemo() {
+        var signIns = 0
         rule.setContent {
             DriveMetricsTheme {
-                SignInScreen(PreviewStates.signInWrongPassword, {}, {}, {}, {}, {}, {}, {})
+                WelcomeScreen(onCreateAccount = {}, onSignIn = { signIns++ }, onTryDemo = {})
             }
         }
-        rule.onNodeWithText("Email or password is incorrect.").assertIsDisplayed()
+        rule.onNodeWithText("Create account").assertIsDisplayed()
+        rule.onNodeWithText("Try the demo").assertIsDisplayed()
+        rule.onNodeWithText("Sign in").performClick()
+        assertEquals(1, signIns)
     }
 
     @Test
-    fun signUpShowsFieldErrors() {
+    fun welcomeShowsWhySignInFailedAndWaitsWhileSigningIn() {
         rule.setContent {
             DriveMetricsTheme {
-                SignUpScreen(PreviewStates.signUpErrors, {}, {}, {}, {}, {}, {}, {}, {}, {})
+                WelcomeScreen(onCreateAccount = {
+                }, onSignIn = {}, onTryDemo = {}, signingIn = true, error = "Sign-in did not work. Try again.")
             }
         }
-        rule.onNodeWithText("Enter your name.").assertIsDisplayed()
-        rule.onNodeWithText("Passwords do not match.").assertIsDisplayed()
+        rule.onNodeWithText("Sign-in did not work. Try again.").assertIsDisplayed()
+        rule.onNodeWithText("Signing in…").assertIsDisplayed()
+        rule.onNodeWithText("Sign in").assertDoesNotExist()
     }
 
     @Test

@@ -15,12 +15,6 @@ data object MainGraph
 @Serializable
 data object WelcomeDestination
 
-@Serializable
-data object SignInDestination
-
-@Serializable
-data object SignUpDestination
-
 /** @property fromSettings true when opened from Settings, so Save returns there. */
 @Serializable
 data class VehicleSetupDestination(val fromSettings: Boolean = false)

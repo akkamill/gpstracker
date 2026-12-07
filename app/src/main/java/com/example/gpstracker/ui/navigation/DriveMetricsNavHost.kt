@@ -8,8 +8,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.toRoute
 import com.example.gpstracker.ui.auth.SessionViewModel
-import com.example.gpstracker.ui.auth.signin.SignInRoute
-import com.example.gpstracker.ui.auth.signup.SignUpRoute
 import com.example.gpstracker.ui.auth.vehicle.VehicleSetupRoute
 import com.example.gpstracker.ui.auth.welcome.WelcomeRoute
 import com.example.gpstracker.ui.drive.DriveRoute
@@ -51,31 +49,17 @@ fun DriveMetricsNavHost(
         navigation<AuthGraph>(startDestination = WelcomeDestination) {
             composable<WelcomeDestination> {
                 WelcomeRoute(
-                    onCreateAccount = { navController.navigate(SignUpDestination) },
-                    onSignIn = { navController.navigate(SignInDestination) },
-                    onGuestStarted = ::enterMain,
-                )
-            }
-            composable<SignInDestination> {
-                SignInRoute(
-                    onSignedIn = ::enterMain,
-                    onGoToSignUp = {
-                        navController.navigate(SignUpDestination) { popUpTo<SignInDestination> { inclusive = true } }
-                    },
-                    onBack = { navController.popBackStack() },
-                )
-            }
-            composable<SignUpDestination> {
-                SignUpRoute(
-                    onSignedUp = {
-                        navController.navigate(VehicleSetupDestination(fromSettings = false)) {
-                            popUpTo(navController.graph.id) { inclusive = true }
+                    onSignedIn = { newAccount ->
+                        if (newAccount) {
+                            // a new driver sets up their car first
+                            navController.navigate(VehicleSetupDestination(fromSettings = false)) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        } else {
+                            enterMain()
                         }
                     },
-                    onGoToSignIn = {
-                        navController.navigate(SignInDestination) { popUpTo<SignUpDestination> { inclusive = true } }
-                    },
-                    onBack = { navController.popBackStack() },
+                    onGuestStarted = ::enterMain,
                 )
             }
         }
@@ -102,7 +86,7 @@ fun DriveMetricsNavHost(
                     onOpenSettings = { navController.navigate(SettingsDestination) },
                     onCreateAccount = {
                         sessionViewModel.signOut()
-                        leaveToAuth(SignUpDestination)
+                        leaveToAuth(WelcomeDestination)
                     },
                     onOpenDrive = { navController.navigateToTab(TopLevelDestination.Drive) },
                 )
@@ -113,7 +97,7 @@ fun DriveMetricsNavHost(
                     onSetFuelPrice = { navController.navigate(VehicleSetupDestination(fromSettings = true)) },
                     onCreateAccount = {
                         sessionViewModel.signOut()
-                        leaveToAuth(SignUpDestination)
+                        leaveToAuth(WelcomeDestination)
                     },
 
                 )
@@ -126,7 +110,7 @@ fun DriveMetricsNavHost(
                     onSignedOut = { leaveToAuth(AuthGraph) },
                     onCreateAccount = {
                         sessionViewModel.signOut()
-                        leaveToAuth(SignUpDestination)
+                        leaveToAuth(WelcomeDestination)
                     },
                     onOpenSupport = { navController.navigate(SupportDestination) },
                 )
@@ -136,11 +120,11 @@ fun DriveMetricsNavHost(
                     onBack = { navController.popBackStack() },
                     onCreateAccount = {
                         sessionViewModel.signOut()
-                        leaveToAuth(SignUpDestination)
+                        leaveToAuth(WelcomeDestination)
                     },
                     onSignIn = {
                         sessionViewModel.signOut()
-                        leaveToAuth(SignInDestination)
+                        leaveToAuth(WelcomeDestination)
                     },
                 )
             }

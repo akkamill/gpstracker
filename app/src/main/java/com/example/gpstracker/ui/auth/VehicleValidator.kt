@@ -4,36 +4,9 @@ import com.example.gpstracker.data.estimate.parseDecimal
 
 /** What is wrong with a form field. View models turn these into texts. */
 enum class FieldError {
-    NameBlank,
-    EmailInvalid,
-    PasswordWeak,
-    PasswordMismatch,
     ConsumptionOutOfRange,
     PriceInvalid,
     MonthlyKmInvalid,
-}
-
-/** Pure validation rules for sign in and sign up. */
-object AuthValidator {
-    private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")
-    private const val MIN_PASSWORD_LENGTH = 8
-
-    fun validateName(name: String): FieldError? =
-        if (name.isBlank()) FieldError.NameBlank else null
-
-    fun validateEmail(email: String): FieldError? =
-        if (EMAIL.matches(email.trim())) null else FieldError.EmailInvalid
-
-    /** At least 8 characters with at least one letter and one digit. */
-    fun validatePassword(password: String): FieldError? {
-        val ok = password.length >= MIN_PASSWORD_LENGTH &&
-            password.any { it.isLetter() } &&
-            password.any { it.isDigit() }
-        return if (ok) null else FieldError.PasswordWeak
-    }
-
-    fun validateConfirm(password: String, confirm: String): FieldError? =
-        if (password == confirm) null else FieldError.PasswordMismatch
 }
 
 /** Validation for the vehicle form. Decimals accept both "6.5" and "6,5". */

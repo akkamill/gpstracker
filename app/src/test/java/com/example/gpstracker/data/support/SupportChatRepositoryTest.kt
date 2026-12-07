@@ -4,6 +4,7 @@ import com.example.gpstracker.model.api.ChatClientEvent
 import com.example.gpstracker.model.api.ChatMessage
 import com.example.gpstracker.model.api.ChatSender
 import com.example.gpstracker.model.api.ChatServerEvent
+import com.example.gpstracker.testing.tokensOf
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -49,9 +50,8 @@ class SupportChatRepositoryTest {
     private var token: String? = "token-ona"
     private var ids = 0
 
-    private fun TestScope.repository() = SupportChatRepository(transport, {
-        token
-    }, backgroundScope, clock = { 0 }, newId = { "c${++ids}" })
+    private fun TestScope.repository() =
+        SupportChatRepository(transport, tokensOf { token }, backgroundScope, clock = { 0 }, newId = { "c${++ids}" })
 
     private fun message(id: Long, text: String, sender: ChatSender = ChatSender.Driver, clientId: String? = null) =
         ChatMessage(id, "conv", sender, text, sentAtMs = id, clientId = clientId)

@@ -26,6 +26,7 @@ postgresql = "42.7.14"
 logback = "1.5.38"
 testcontainers = "2.0.5"
 maplibre = "12.3.1"
+appauth = "0.11.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -85,6 +86,7 @@ ktor-client-content-negotiation = { group = "io.ktor", name = "ktor-client-conte
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core" }
 ktor-client-okhttp = { group = "io.ktor", name = "ktor-client-okhttp" }
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock" }
+appauth = { group = "net.openid", name = "appauth", version.ref = "appauth" }
 flyway-core = { group = "org.flywaydb", name = "flyway-core", version.ref = "flyway" }
 flyway-postgresql = { group = "org.flywaydb", name = "flyway-database-postgresql", version.ref = "flyway" }
 hikari = { group = "com.zaxxer", name = "HikariCP", version.ref = "hikari" }

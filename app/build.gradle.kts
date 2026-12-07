@@ -57,6 +57,14 @@ android {
         // For another server, build with -PserverUrl=https://...
         val serverUrl = providers.gradleProperty("serverUrl").getOrElse("http://localhost:8080")
         buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
+
+        // The sign-in service (Keycloak) and its realm. Locally it runs next to the server in
+        // Docker on port 8180 ("adb reverse tcp:8180 tcp:8180"); build with -PsignInUrl=https://...
+        // for another one. It must be the same address the server trusts (OIDC_ISSUER).
+        val signInUrl = providers.gradleProperty("signInUrl").getOrElse("http://localhost:8180/realms/drivemetrics")
+        buildConfigField("String", "SIGN_IN_URL", "\"$signInUrl\"")
+        // the sign-in page returns to the app through this address: <scheme>:/oauth2redirect
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.example.gpstracker"
     }
 
     signingConfigs {
@@ -140,6 +148,8 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
     implementation(libs.maplibre.android)
+    // sign-in with OAuth 2.0 / OpenID Connect in a browser tab, with PKCE
+    implementation(libs.appauth)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(platform(libs.koin.bom))

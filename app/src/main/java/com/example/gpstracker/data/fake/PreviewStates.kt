@@ -13,8 +13,6 @@ import com.example.gpstracker.ui.model.ReportKind
 import com.example.gpstracker.ui.model.RoadReportUi
 import com.example.gpstracker.ui.model.ScoreBand
 import com.example.gpstracker.ui.model.SettingsUiState
-import com.example.gpstracker.ui.model.SignInUiState
-import com.example.gpstracker.ui.model.SignUpUiState
 import com.example.gpstracker.ui.model.TripsUiState
 import com.example.gpstracker.ui.model.VehicleErrorsUi
 import com.example.gpstracker.ui.model.VehicleProfileUi
@@ -122,34 +120,6 @@ object PreviewStates {
         accountEmail = "kamila@example.com",
         serverAddress = "http://localhost:8080",
     )
-
-    val signInEmpty = SignInUiState()
-    val signInFilled = SignInUiState(email = "demo@drivemetrics.app", password = "demo1234")
-    val signInLoading = signInFilled.copy(isLoading = true)
-    val signInWrongPassword = signInFilled.copy(formError = "Email or password is incorrect.")
-    val signInInvalidEmail = SignInUiState(email = "kamila@", password = "demo1234", emailError = "Enter a valid email address.")
-
-    val signUpEmpty = SignUpUiState()
-    val signUpErrors = SignUpUiState(
-        name = "",
-        email = "kamila@",
-        password = "abc",
-        confirmPassword = "abcd",
-        acceptedPrivacy = true,
-        nameError = "Enter your name.",
-        emailError = "Enter a valid email address.",
-        passwordError = "Use at least 8 characters with a letter and a number.",
-        confirmError = "Passwords do not match.",
-    )
-    val signUpEmailExists = SignUpUiState(
-        name = "Kamila",
-        email = "demo@drivemetrics.app",
-        password = "demo1234",
-        confirmPassword = "demo1234",
-        acceptedPrivacy = true,
-        formError = "An account with this email already exists.",
-    )
-    val signUpLoading = signUpEmailExists.copy(formError = null, isLoading = true)
 
     val vehicleDefault = VehicleProfileUi()
     val vehicleInvalid = VehicleProfileUi(consumptionL100 = "40")

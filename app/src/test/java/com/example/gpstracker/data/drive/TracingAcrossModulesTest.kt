@@ -7,6 +7,8 @@ import com.example.gpstracker.data.telematics.SimulatorMapLookup
 import com.example.gpstracker.domain.trip.DriveTracker
 import com.example.gpstracker.simulator.vehicle.SimulatedCar
 import com.example.gpstracker.testing.FakeServer
+import com.example.gpstracker.testing.FakeTokenRenewal
+import com.example.gpstracker.testing.tokensFor
 import com.example.gpstracker.tracing.MemorySink
 import com.example.gpstracker.tracing.RecordKind
 import com.example.gpstracker.tracing.Tracing
@@ -82,19 +84,21 @@ class TracingAcrossModulesTest {
     }
 
     @Test
-    fun `account logs never contain emails or passwords`() = runTest {
-        val server = FakeServer().apply { addAccount("Demo Driver", "demo@drivemetrics.app", "demo1234") }
-        val auth = RemoteAuthRepository(server.api, InMemorySessionStore(), backgroundScope)
+    fun `account logs never contain emails, names or tokens`() = runTest {
+        val server = FakeServer().apply {
+            addAccount("Demo Driver", "demo@drivemetrics.app")
+            takenEmails += "ona@example.com"
+        }
+        val auth = RemoteAuthRepository(server.api, InMemorySessionStore(), FakeTokenRenewal(), backgroundScope)
         testScheduler.runCurrent()
-        auth.signIn("demo@drivemetrics.app", "wrong-password")
-        auth.signIn("demo@drivemetrics.app", "demo1234")
-        auth.signUp("Ona", "ona@example.com", "secret123")
+        auth.completeSignIn(tokensFor("ona@example.com"))
+        auth.completeSignIn(tokensFor("demo@drivemetrics.app"))
         auth.signOut()
 
         val text = sink.records.value.joinToString("\n") { it.format() }
-        // session restored, refused sign in, signed in, account created, signed out
-        assertEquals(5, sink.records.value.size)
-        listOf("@", "wrong-password", "demo1234", "secret123", "Ona", "token-").forEach {
+        // session restored, refused sign-in, signed in, signed out
+        assertEquals(4, sink.records.value.size)
+        listOf("@", "Demo Driver", "token-", "refresh-").forEach {
             assertTrue("logs contain $it", it !in text)
         }
     }

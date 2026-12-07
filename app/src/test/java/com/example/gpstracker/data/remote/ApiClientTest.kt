@@ -1,7 +1,6 @@
 package com.example.gpstracker.data.remote
 
 import com.example.gpstracker.model.api.ApiError
-import com.example.gpstracker.model.api.SignInRequest
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
@@ -14,7 +13,7 @@ import org.junit.Test
 class ApiClientTest {
     private fun client(engine: MockEngine) = ApiClient(ApiClient.httpClient(engine), "http://server.test/")
 
-    private val request = SignInRequest("a@b.c", "abcd1234")
+    private val token = "t0k3n"
 
     @Test
     fun `calls the right address with the token`() = runTest {
@@ -32,18 +31,18 @@ class ApiClientTest {
     fun `an error answer keeps the server's code`() = runTest {
         val engine = MockEngine {
             respond(
-                """{"code":"invalid_credentials","message":"no"}""",
+                """{"code":"unauthorized","message":"no"}""",
                 HttpStatusCode.Unauthorized,
                 headersOf("Content-Type", "application/json"),
             )
         }
-        assertEquals(ApiResult.Failure(401, ApiError(ApiError.INVALID_CREDENTIALS, "no")), client(engine).signIn(request))
+        assertEquals(ApiResult.Failure(401, ApiError(ApiError.UNAUTHORIZED, "no")), client(engine).me(token))
     }
 
     @Test
     fun `an answer that is not JSON still becomes an error`() = runTest {
         val engine = MockEngine { respond("<html>Bad gateway</html>", HttpStatusCode.BadGateway) }
-        val result = client(engine).signIn(request) as ApiResult.Failure
+        val result = client(engine).me(token) as ApiResult.Failure
         assertEquals(502, result.status)
         assertEquals(ApiError.SERVER_ERROR, result.error.code)
     }
@@ -51,6 +50,6 @@ class ApiClientTest {
     @Test
     fun `no server means unreachable, not a crash`() = runTest {
         val engine = MockEngine { throw ConnectException("Connection refused") }
-        assertEquals(ApiResult.Unreachable, client(engine).signIn(request))
+        assertEquals(ApiResult.Unreachable, client(engine).me(token))
     }
 }
