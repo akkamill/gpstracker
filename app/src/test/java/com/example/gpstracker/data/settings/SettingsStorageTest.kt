@@ -3,6 +3,7 @@ package com.example.gpstracker.data.settings
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.gpstracker.testing.FakePreferencesStore
+import com.example.gpstracker.ui.model.CarSource
 import com.example.gpstracker.ui.model.FuelType
 import com.example.gpstracker.ui.model.SettingsUiState
 import com.example.gpstracker.ui.model.VehicleProfileUi
@@ -20,6 +21,7 @@ class SettingsStorageTest {
         emergencyContactName = "Mum",
         emergencyContactPhone = "+370 600 12345",
         vehicle = VehicleProfileUi(FuelType.Diesel, "5.1", "1.62", "1500"),
+        carSource = CarSource.Phone,
     )
 
     @Test

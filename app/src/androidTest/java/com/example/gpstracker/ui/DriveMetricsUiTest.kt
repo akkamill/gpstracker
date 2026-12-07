@@ -20,6 +20,7 @@ import com.example.gpstracker.ui.auth.signup.SignUpScreen
 import com.example.gpstracker.ui.crash.CrashAlertOverlay
 import com.example.gpstracker.ui.drive.DriveScreen
 import com.example.gpstracker.ui.insights.InsightsScreen
+import com.example.gpstracker.ui.model.CarSource
 import com.example.gpstracker.ui.model.CrashAlertUiState
 import com.example.gpstracker.ui.settings.SettingsScreen
 import com.example.gpstracker.ui.theme.DriveMetricsTheme
@@ -177,10 +178,39 @@ class DriveMetricsUiTest {
         }
         rule.onNodeWithText("End a trip after the car stands still for").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Trips start automatically when the car moves.").performScrollTo().assertIsDisplayed()
-        // the car data section only informs; there is no switch that does nothing
-        rule.onNodeWithText("Simulated demo car").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Demo car").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Server: http://localhost:8080").assertIsDisplayed()
-        rule.onNodeWithText("Live device").assertDoesNotExist()
+    }
+
+    @Test
+    fun choosingThePhoneAsTheCarAsksForLocation() {
+        var state by mutableStateOf(PreviewStates.settingsSignedIn)
+        var askedForLocation = false
+        rule.setContent {
+            DriveMetricsTheme {
+                SettingsScreen(
+                    state = state,
+                    onBack = {},
+                    onToleranceChange = {},
+                    onTripEndAfterChange = {},
+                    onCrashDetectionChange = {},
+                    onEmergencyContactChange = {},
+                    onEditVehicle = {},
+                    onTriggerTestCrash = {},
+                    onSignOut = {},
+                    onCreateAccount = {},
+                    onCarSourceChange = { state = state.copy(carSource = it) },
+                    locationAllowed = false,
+                    onAllowLocation = { askedForLocation = true },
+                )
+            }
+        }
+        rule.onNodeWithText("Allow location").assertDoesNotExist()
+
+        rule.onNodeWithText("This phone").performScrollTo().performClick()
+        assertEquals(CarSource.Phone, state.carSource)
+        rule.onNodeWithText("Allow location").performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(askedForLocation)
     }
 
     @Test

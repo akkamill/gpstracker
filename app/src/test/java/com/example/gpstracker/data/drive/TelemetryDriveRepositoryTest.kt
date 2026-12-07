@@ -2,9 +2,12 @@ package com.example.gpstracker.data.drive
 
 import com.example.gpstracker.data.telematics.SimulatedTelemetrySource
 import com.example.gpstracker.data.telematics.SimulatorMapLookup
+import com.example.gpstracker.domain.telemetry.ConnectionState
+import com.example.gpstracker.domain.telemetry.TelemetrySource
 import com.example.gpstracker.domain.trip.DriveTracker
 import com.example.gpstracker.domain.trip.InMemoryTripHistory
 import com.example.gpstracker.domain.trip.TripHistory
+import com.example.gpstracker.model.telemetry.TelemetryPoint
 import com.example.gpstracker.model.trip.SavedTrip
 import com.example.gpstracker.simulator.history.DemoHistory
 import com.example.gpstracker.simulator.vehicle.SimulatedCar
@@ -15,8 +18,10 @@ import com.example.gpstracker.ui.model.GpsStatus
 import com.example.gpstracker.ui.model.SettingsUiState
 import com.example.gpstracker.ui.model.VehicleState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -24,6 +29,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,7 +55,7 @@ class TelemetryDriveRepositoryTest {
     ): Run {
         val source = SimulatedTelemetrySource(SimulatedCar(startMs = 1_700_000_000_000L))
         val repository = TelemetryDriveRepository(
-            source = source,
+            sources = MutableStateFlow(source),
             tracker = DriveTracker(map = SimulatorMapLookup()),
             settings = settings,
             clock = { testScheduler.currentTime },
@@ -203,6 +209,52 @@ class TelemetryDriveRepositoryTest {
         history.save("ona", fromServer)
         advanceTimeBy(1_000)
         assertEquals(fromServer.map { it.id }, r.repository.trips.value.sections.flatMap { it.second }.map { it.id })
+    }
+
+    @Test
+    fun `switching to the phone drops the demo trip in progress and follows the phone`() = runTest {
+        val demoCar = SimulatedTelemetrySource(SimulatedCar(startMs = 1_700_000_000_000L))
+        // the phone's clock is far behind the demo car's: it drives 2 minutes, then stands still
+        val phone = ScriptedSource { second -> if (second <= 130) 50.0 else 0.0 }
+        val sources = MutableStateFlow<TelemetrySource>(demoCar)
+        val repository = TelemetryDriveRepository(
+            sources = sources,
+            tracker = DriveTracker(map = SimulatorMapLookup()),
+            settings = settings,
+            clock = { testScheduler.currentTime },
+            connectedStatus = { if (it === phone) ConnectionStatus.Live else ConnectionStatus.Replay },
+        )
+        repository.start(backgroundScope)
+        advanceTimeBy(60_000)
+        assertTrue(repository.drive.value.isTripInProgress)
+        val tripsBefore = repository.records.value.size
+
+        sources.value = phone
+        advanceTimeBy(500)
+        val switched = repository.drive.value
+        assertFalse(switched.isTripInProgress)
+        assertEquals(ConnectionStatus.Live, switched.connection)
+        assertEquals("the demo trip is not saved", tripsBefore, repository.records.value.size)
+
+        advanceTimeBy(130_000)
+        assertTrue(repository.drive.value.isTripInProgress)
+        advanceTimeBy(7 * 60_000L)
+        assertFalse(repository.drive.value.isTripInProgress)
+        assertEquals("the phone's trip is saved", tripsBefore + 1, repository.records.value.size)
+    }
+
+    /** A source that reports [kmhAt] each second for ten minutes, driving north. */
+    private class ScriptedSource(private val kmhAt: (second: Int) -> Double) : TelemetrySource {
+        override val connection = MutableStateFlow<ConnectionState>(ConnectionState.Connected)
+        override val points = flow {
+            var lat = 54.9
+            for (second in 1..600) {
+                delay(1_000)
+                val kmh = kmhAt(second)
+                lat += kmh / 3.6 / 111_000
+                emit(TelemetryPoint(second * 1_000L, lat, 23.9, kmh / 3.6))
+            }
+        }
     }
 
     private suspend fun TripHistory.guestTrips() = trips(TripHistory.GUEST).first()

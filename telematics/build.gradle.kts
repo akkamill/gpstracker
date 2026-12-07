@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // The data format of in-car vehicle trackers (AVL records) and its conversion into
-// the app's telemetry model. Used by the simulator, the app and later the server.
+// the app's telemetry model, and the same for a phone's own GPS and motion sensors.
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kover)
@@ -21,6 +21,8 @@ kotlin {
 
 dependencies {
     api(project(":model"))
+    // distances and directions between positions, for the phone's own readings
+    implementation(project(":domain"))
     implementation(project(":tracing"))
     testImplementation(libs.junit)
 }

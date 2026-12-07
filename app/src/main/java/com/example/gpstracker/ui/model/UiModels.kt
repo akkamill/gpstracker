@@ -9,6 +9,9 @@ enum class ConnectionStatus { Live, Replay, Connecting, Reconnecting, Offline }
 
 enum class GpsStatus { Good, Weak, Lost }
 
+/** Where the driving data comes from: the simulated demo car, or this phone's GPS and motion sensors. */
+enum class CarSource { DemoCar, Phone }
+
 /** Good >= 85, Fair 60..84, Risky < 60. */
 enum class ScoreBand { Good, Fair, Risky }
 
@@ -162,6 +165,8 @@ data class SettingsUiState(
     /** As typed; optional. See PhoneNumbers for what counts as a number. */
     val emergencyContactPhone: String = "",
     val vehicle: VehicleProfileUi = VehicleProfileUi(),
+    /** Where the driving data comes from. */
+    val carSource: CarSource = CarSource.DemoCar,
     val appVersion: String = "0.2.0",
 ) {
     val isGuest: Boolean get() = accountName == null

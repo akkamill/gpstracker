@@ -23,10 +23,14 @@ import com.example.gpstracker.data.settings.SettingsRepository
 import com.example.gpstracker.data.support.SupportChatRepository
 import com.example.gpstracker.data.support.WebSocketChatTransport
 import com.example.gpstracker.data.telematics.DemoControls
+import com.example.gpstracker.data.telematics.GeocoderPlaceNamer
+import com.example.gpstracker.data.telematics.PhoneMapLookup
+import com.example.gpstracker.data.telematics.PhoneTelemetrySource
+import com.example.gpstracker.data.telematics.PlaceCache
 import com.example.gpstracker.data.telematics.SimulatedTelemetrySource
 import com.example.gpstracker.data.telematics.SimulatorMapLookup
+import com.example.gpstracker.data.telematics.SourceMapLookup
 import com.example.gpstracker.data.trips.TripSync
-import com.example.gpstracker.domain.telemetry.TelemetrySource
 import com.example.gpstracker.domain.trip.DriveTracker
 import com.example.gpstracker.domain.trip.TripHistory
 import com.example.gpstracker.model.geo.LatLon
@@ -41,6 +45,8 @@ import com.example.gpstracker.ui.auth.vehicle.VehicleSetupViewModel
 import com.example.gpstracker.ui.crash.CrashAlertViewModel
 import com.example.gpstracker.ui.drive.DriveViewModel
 import com.example.gpstracker.ui.insights.InsightsViewModel
+import com.example.gpstracker.ui.model.CarSource
+import com.example.gpstracker.ui.model.ConnectionStatus
 import com.example.gpstracker.ui.settings.SettingsViewModel
 import com.example.gpstracker.ui.support.SupportChatViewModel
 import com.example.gpstracker.ui.tripdetail.TripDetailViewModel
@@ -62,8 +68,8 @@ import org.koin.dsl.module
  * Who creates what. Screens never see these modules; each ViewModel gets what it needs
  * through its constructor, so tests can hand in fakes instead.
  *
- * Data path: simulated car + tracker (:simulator) â†’ AVL records â†’ TelemetryPoint
- * â†’ DriveTracker (:domain) â†’ DriveRepository â†’ ViewModels â†’ screens.
+ * Data path: simulated car + tracker (:simulator), or the phone's GPS and sensors, → TelemetryPoint
+ * → DriveTracker (:domain) → DriveRepository → ViewModels → screens.
  */
 
 /** The scope of work that lives as long as the app: the drive pipeline and background writes. */
@@ -103,9 +109,11 @@ val dataModule = module {
     }
     single { SupportChatRepository(WebSocketChatTransport(get(), BuildConfig.SERVER_URL), get<RemoteAuthRepository>(), get(AppScope)) }
 
+    // The car's data: the simulated demo car, or this phone's GPS and sensors (Settings → Car data).
     single { SimulatedTelemetrySource(SimulatedCar(startMs = System.currentTimeMillis())) }
-    single<TelemetrySource> { get<SimulatedTelemetrySource>() }
     single<DemoControls> { get<SimulatedTelemetrySource>() }
+    single { PlaceCache(GeocoderPlaceNamer(androidContext()), get(AppScope)) }
+    single { PhoneTelemetrySource(androidContext(), onPosition = get<PlaceCache>()::prefetch) }
 
     // Shared through the server. The simulated "other drivers" reports are there from the start,
     // so the demo also works without the server; the server sends the same ones (same ids).
@@ -123,10 +131,24 @@ val dataModule = module {
     single { RoadReportService(get()) }
 
     single<DriveRepository> {
+        val settings = get<SettingsRepository>().settings
+        val demoCar = get<SimulatedTelemetrySource>()
+        val phone = get<PhoneTelemetrySource>()
+        val carSource = settings.map { it.carSource }
+            .stateIn(get(AppScope), SharingStarted.Eagerly, settings.value.carSource)
         TelemetryDriveRepository(
-            source = get(),
-            tracker = DriveTracker(map = SimulatorMapLookup()),
-            settings = get<SettingsRepository>().settings,
+            sources = carSource
+                .map { if (it == CarSource.Phone) phone else demoCar }
+                .stateIn(get(AppScope), SharingStarted.Eagerly, demoCar),
+            tracker = DriveTracker(
+                map = SourceMapLookup(
+                    source = { carSource.value },
+                    demoCar = SimulatorMapLookup(),
+                    phone = PhoneMapLookup(get()),
+                ),
+            ),
+            settings = settings,
+            connectedStatus = { if (it === phone) ConnectionStatus.Live else ConnectionStatus.Replay },
             history = get(),
             demoHistory = DemoHistory::build,
             reports = get(),

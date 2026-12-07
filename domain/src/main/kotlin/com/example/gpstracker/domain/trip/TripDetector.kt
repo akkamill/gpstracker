@@ -185,9 +185,19 @@ class TripDetector(private var config: TripDetectorConfig = TripDetectorConfig()
         events += TripEvent.Started(startMs)
     }
 
-    private fun endTrip(endMs: Long, endedWithoutSignal: Boolean, events: MutableList<TripEvent>) {
+    /**
+     * Forgets everything, including a trip in progress (it is not reported), as if the app had
+     * just started. For a switch to another data source, whose clock and position do not
+     * continue the old one's.
+     */
+    fun reset() {
+        endTrip(endMs = 0L, endedWithoutSignal = false, events = null)
+        lastSampleMs = null
+    }
+
+    private fun endTrip(endMs: Long, endedWithoutSignal: Boolean, events: MutableList<TripEvent>?) {
         val start = tripStartMs
-        if (start != null) {
+        if (start != null && events != null) {
             val tooShort = distanceKm < config.minDistanceKm || endMs - start < config.minDurationMs
             events += if (tooShort) {
                 TripEvent.Discarded(start, endMs)

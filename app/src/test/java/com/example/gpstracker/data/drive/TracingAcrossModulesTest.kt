@@ -36,7 +36,7 @@ class TracingAcrossModulesTest {
     @Test
     fun `a harsh braking can be followed from the tracker record to the driving rules`() = runTest {
         val repository = TelemetryDriveRepository(
-            source = SimulatedTelemetrySource(SimulatedCar(startMs = 1_700_000_000_000L)),
+            sources = MutableStateFlow(SimulatedTelemetrySource(SimulatedCar(startMs = 1_700_000_000_000L))),
             tracker = DriveTracker(map = SimulatorMapLookup()),
             settings = MutableStateFlow(SettingsUiState()),
             clock = { testScheduler.currentTime },
@@ -60,7 +60,7 @@ class TracingAcrossModulesTest {
     @Test
     fun `the whole story of a drive is in the logs`() = runTest {
         val repository = TelemetryDriveRepository(
-            source = SimulatedTelemetrySource(SimulatedCar(startMs = 1_700_000_000_000L)),
+            sources = MutableStateFlow(SimulatedTelemetrySource(SimulatedCar(startMs = 1_700_000_000_000L))),
             tracker = DriveTracker(map = SimulatorMapLookup()),
             settings = MutableStateFlow(SettingsUiState()),
             clock = { testScheduler.currentTime },

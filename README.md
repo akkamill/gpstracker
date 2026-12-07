@@ -20,7 +20,9 @@ money wasted by harsh driving, and compares you with a simulated benchmark drive
 
 Trips start and end by themselves from the car's data, so there is no start or end button.
 The car's data comes from a built-in car simulator, so the app works without a car or GPS,
-and demo mode works without the server too. Fuel, money and benchmark values are estimates
+and demo mode works without the server too. In **Settings → Car data** the phone itself can
+take the simulator's place: its GPS and motion sensors then record real drives (see
+[Phone as a sensor](#phone-as-a-sensor)). Fuel, money and benchmark values are estimates
 and are labelled as such.
 
 <p>
@@ -49,6 +51,8 @@ A three-minute walk through the app for a presentation is in [docs/demo-script.m
 - Koin for dependency injection
 - MapLibre street maps with free vector tiles made from OpenStreetMap data (no key needed; the
   map data credit is behind the (i) button on the map)
+- Android location and sensor APIs (GPS, gyroscope, accelerometer), the address lookup
+  (geocoder) and a foreground service, for the phone as a sensor
 - Server: Ktor, PostgreSQL, Flyway migrations, JWT sign-in, run with Docker Compose
 - Gradle with a version catalog
 - JUnit, coroutine test helpers, Compose UI tests, Room tests on the device and
@@ -62,6 +66,7 @@ A three-minute walk through the app for a presentation is in [docs/demo-script.m
 flowchart LR
     subgraph phone["Phone: Android app"]
         sim["Simulated car + tracker<br/>(:simulator)"] -- "AVL records" --> tel["Decoding<br/>(:telematics)"]
+        sensors["Phone GPS, gyroscope,<br/>accelerometer"] -- "readings" --> tel
         tel -- "samples" --> dom["Driving rules: events, score,<br/>trips, report radar (:domain)"]
         dom --> repo["Repositories<br/>(:app data)"]
         repo --> vm["ViewModels"] --> ui["Compose screens"]
@@ -84,7 +89,7 @@ flowchart TD
     app[":app"] --> domain[":domain"] & telematics[":telematics"] & simulator[":simulator"]
     server[":server"] --> domain & simulator
     simulator --> telematics & domain
-    telematics --> model[":model"]
+    telematics --> model[":model"] & domain
     domain --> model
 ```
 
@@ -94,7 +99,7 @@ flowchart TD
 gpstracker/
 ├── tracing/                Internal logs and traces that follow one sample through all modules
 ├── model/                  Plain data classes shared by all modules (JSON-ready)
-├── telematics/             Vehicle tracker data format (AVL records) and its conversion
+├── telematics/             Vehicle tracker data format (AVL records), the phone's own readings, and their conversion
 ├── domain/                 Driving rules: events, score, trip detection
 ├── simulator/              A simulated car with a tracker, driving routes in Kaunas
 ├── server/                 The project's server (Ktor + PostgreSQL), packed as a Docker image
@@ -113,7 +118,7 @@ gpstracker/
 │       │   ├── trips/      Syncs each account's trips with the server
 │       │   ├── support/    Support chat connection
 │       │   ├── settings/   Settings saved with DataStore
-│       │   ├── telematics/ Simulated data source and road map lookup
+│       │   ├── telematics/ Data sources (simulated car, phone GPS and sensors), map lookups, recording service
 │       │   ├── tracing/    Sends traces to Logcat in debug builds
 │       │   ├── drive/      Runs the driving rules and prepares data for the screens
 │       │   ├── estimate/   Fuel estimate, benchmark, insights
@@ -160,6 +165,42 @@ also kept on the server, so they follow the account to another phone. The screen
 memory, and changes are written in the background, so saving never makes the app wait.
 When a table changes, the database version goes up and a migration keeps the old data;
 every version's schema is saved in `app/schemas`.
+
+### Phone as a sensor
+
+In **Settings → Car data → This phone**, the phone's own GPS and motion sensors replace the
+simulated car. The app asks for precise location (and, on Android 13+, for its notification);
+while "This phone" is chosen, a **Recording trips** notification shows, and trips keep
+recording with the screen off or another app open.
+
+The phone's readings become the same samples a vehicle tracker sends
+(`PhoneSampleBuilder` in `:telematics`), so trips, events and the score work unchanged.
+A phone can lie anywhere in the car, so nothing depends on how it is held:
+
+| Value | Where it comes from |
+| --- | --- |
+| Position and speed | GPS, once a second (speed measured by the GPS itself; from the distance between positions if the phone has none) |
+| Braking and speeding up | Change of speed between two positions; a change no car can make (a GPS glitch) is ignored |
+| Cornering | Speed × turn rate; the turn rate is the gyroscope's rotation around "down" (known from gravity) |
+| Possible crash | A knock above about 2 g on the accelerometer while moving above 15 km/h |
+| Ignition | A phone cannot tell: a trip starts after 10 seconds of movement and ends after standing still |
+| GPS lost | No position for 5 seconds (indoors, a tunnel) |
+| Place names | The phone's address lookup, asked ahead along the way (needs the internet) |
+
+Limits, said plainly:
+
+- **No speed limits on real roads yet**, so speeding is not scored with the phone. They could
+  come from open map data later.
+- **Android only lets the app start recording while it is on screen.** After the phone restarts,
+  open the app once; it then records in the background again.
+- **Battery:** the GPS runs once a second while "This phone" is chosen. Switch back to
+  "Demo car" to stop it.
+- Switching between the demo car and the phone drops a trip in progress without saving it,
+  because the two clocks and positions do not continue each other.
+
+**Trying it on the emulator:** choose "This phone" and allow location, then send positions with
+`adb emu geo fix <longitude> <latitude> <altitude> <satellites> <speed in knots>` once a second,
+or play a GPX route in the emulator's **Extended controls → Location → Routes**.
 
 ## Run the tests
 

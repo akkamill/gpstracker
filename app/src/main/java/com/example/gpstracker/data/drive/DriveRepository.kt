@@ -28,6 +28,7 @@ import com.example.gpstracker.ui.model.TripsUiState
 import com.example.gpstracker.ui.model.scoreBandOf
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,7 +52,9 @@ interface DriveRepository {
 /**
  * Runs the domain pipeline ([DriveTracker]) on the samples of a [TelemetrySource] and
  * publishes what the screens show. It does not care whether the samples come from the
- * simulated tracker or, later, from the server.
+ * simulated tracker or the phone's own GPS. [sources] is the one in use; when it changes, a
+ * trip in progress is dropped and the pipeline starts over, because the new source's clock and
+ * position do not continue the old one's.
  *
  * Finished trips are kept in [history] (the phone's database in the app), per [owner]: the
  * signed-in account, or demo mode. The screens follow the history, so trips that arrive from
@@ -59,14 +62,14 @@ interface DriveRepository {
  * so Trips and Insights are not empty in a demo; a new account starts empty. A finished trip
  * shows up at once, is written in the background, and [onTripSaved] is told (to sync it).
  *
- * @param connectedStatus how a working connection is labelled ("Demo replay" or "Live")
+ * @param connectedStatus how a working connection of a source is labelled ("Demo replay" or "Live")
  */
 class TelemetryDriveRepository(
-    private val source: TelemetrySource,
+    private val sources: StateFlow<TelemetrySource>,
     private val tracker: DriveTracker,
     private val settings: StateFlow<SettingsUiState>,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val connectedStatus: ConnectionStatus = ConnectionStatus.Replay,
+    private val connectedStatus: (TelemetrySource) -> ConnectionStatus = { ConnectionStatus.Replay },
     private val mapper: DriveUiMapper = DriveUiMapper(),
     private val history: TripHistory = InMemoryTripHistory(),
     private val demoHistory: (nowMs: Long) -> List<SavedTrip> = DemoHistory::build,
@@ -122,14 +125,32 @@ class TelemetryDriveRepository(
                 tracer.info("driving rules set", "toleranceKmh" to tolerance, "tripEndAfterMin" to endAfter)
             }
         }
-        scope.launch { source.connection.collect { publish() } }
-        scope.launch { source.points.collect(::onPoint) }
+        scope.launch {
+            var first = true
+            // a new source cancels the old one's collection (and waits for it) before it starts
+            sources.collectLatest { source ->
+                if (!first) startOver()
+                first = false
+                coroutineScope {
+                    launch { source.connection.collect { publish() } }
+                    source.points.collect(::onPoint)
+                }
+            }
+        }
         scope.launch {
             while (true) {
                 delay(BANNER_CHECK_MS)
                 expireBanners()
             }
         }
+    }
+
+    private fun startOver() = synchronized(lock) {
+        tracker.reset()
+        snapshot = tracker.snapshot()
+        latestEvent = null
+        tracer.info("car data source changed")
+        publish()
     }
 
     /** Runs in the sample's own trace, so the domain's logs join it. */
@@ -229,7 +250,7 @@ class TelemetryDriveRepository(
         val parked = snapshot.vehicleState == VehicleState.Parked
         val score = trip?.score ?: Scoring.MAX_SCORE
         _drive.value = DriveUiState(
-            connection = mapper.connection(source.connection.value, connectedStatus),
+            connection = connectionStatus(),
             gps = point?.let { mapper.gps(it.gnss) } ?: GpsStatus.Good,
             vehicleState = mapper.vehicleState(snapshot.vehicleState),
             tripStartedLabel = trip?.let { "Trip started ${mapper.timeLabel(it.startMs)}" },
@@ -251,6 +272,11 @@ class TelemetryDriveRepository(
             lastTripRoute = lastTripRoute,
         )
         _trips.value = mapper.tripsState(summaries, trip?.startMs, weekScores)
+    }
+
+    private fun connectionStatus(): ConnectionStatus {
+        val source = sources.value
+        return mapper.connection(source.connection.value, connectedStatus(source))
     }
 
     private fun averageKmh(km: Double, durationMs: Long): Int =

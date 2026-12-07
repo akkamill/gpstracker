@@ -12,6 +12,17 @@
     <!-- The app also installs on devices without calling; the alert then says it could not call. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
+    <!-- "This phone" as the car's data source: its GPS records trips. Asked for in Settings when
+         the driver chooses it. Precise location is needed; approximate is off by kilometres. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Keeps recording with the screen off, with a "Recording trips" notification. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The demo car needs no GPS, so the app installs on devices without one too. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
     <application
         android:name=".DriveMetricsApplication"
         android:allowBackup="true"
@@ -35,6 +46,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".data.telematics.TripRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
     </application>
 
 </manifest>

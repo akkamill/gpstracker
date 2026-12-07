@@ -103,8 +103,16 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_car_data">Car data</string>
-    <string name="settings_car_source">Simulated demo car</string>
-    <string name="settings_car_source_hint">A simulated car with a tracker drives the demo routes in Kaunas, so no car or GPS is needed. Connecting a real tracker is planned.</string>
+    <string name="settings_car_source_demo">Demo car</string>
+    <string name="settings_car_source_phone">This phone</string>
+    <string name="settings_car_source_demo_hint">A simulated car with a tracker drives the demo routes in Kaunas, so no car or GPS is needed.</string>
+    <string name="settings_car_source_phone_hint">This phone\'s GPS and motion sensors record your trips. Keep it in the car, ideally in a holder. Speed limits on real roads are not known yet, so speeding is not scored.</string>
+    <string name="settings_location_permission">To record trips, DriveMetrics needs precise location. A notification shows while it records, also with the screen off.</string>
+    <string name="settings_location_permission_action">Allow location</string>
+    <string name="recording_channel">Trip recording</string>
+    <string name="recording_channel_description">Shown while this phone\'s GPS records your trips</string>
+    <string name="recording_title">Recording trips</string>
+    <string name="recording_text">DriveMetrics uses this phone\'s GPS to record your trips.</string>
     <string name="settings_server_address">Server: %1$s</string>
     <string name="settings_section_scoring">Scoring</string>
     <string name="settings_tolerance_title">Speeding tolerance</string>

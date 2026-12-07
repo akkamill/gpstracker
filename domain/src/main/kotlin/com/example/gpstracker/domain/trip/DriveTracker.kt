@@ -100,6 +100,20 @@ class DriveTracker(
         return DriveUpdate(snapshot(), finishedTrip = handle(events, latest))
     }
 
+    /**
+     * Starts over, for a switch to another data source: a trip in progress is dropped without
+     * being saved, because the new source's clock and position do not continue the old one's.
+     */
+    fun reset() {
+        if (current != null) tracer.info("trip in progress dropped: the data source changed")
+        tripDetector.reset()
+        eventDetector.reset()
+        current = null
+        latest = null
+        road = null
+        hadPosition = true
+    }
+
     fun snapshot(): DriveSnapshot = DriveSnapshot(
         latest = latest,
         vehicleState = tripDetector.state,
