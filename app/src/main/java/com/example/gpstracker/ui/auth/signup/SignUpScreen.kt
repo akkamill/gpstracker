@@ -32,15 +32,22 @@ import com.example.gpstracker.ui.auth.components.AuthTextField
 import com.example.gpstracker.ui.auth.components.FormErrorBanner
 import com.example.gpstracker.ui.auth.components.PasswordField
 import com.example.gpstracker.ui.auth.components.PrimaryButton
+import com.example.gpstracker.ui.auth.google.GoogleButton
+import com.example.gpstracker.ui.auth.google.OrDivider
 import com.example.gpstracker.ui.components.InfoBottomSheet
 import com.example.gpstracker.ui.model.SignUpUiState
 import com.example.gpstracker.ui.theme.DriveMetricsTheme
 
-/** Create-account form with validation messages, privacy consent and a loading state. */
+/**
+ * Create-account form with validation messages, privacy consent and a loading state. The server
+ * creates the account in the sign-in service, then the app signs in with it. Below the form,
+ * "Continue with Google" for drivers who prefer their Google account.
+ */
 @Composable
 fun SignUpScreen(
     state: SignUpUiState,
-    onNameChange: (String) -> Unit,
+    onFirstNameChange: (String) -> Unit,
+    onLastNameChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onConfirmChange: (String) -> Unit,
@@ -50,6 +57,8 @@ fun SignUpScreen(
     onGoToSignIn: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onGoogle: () -> Unit = {},
+    googleSigningIn: Boolean = false,
 ) {
     var showPrivacy by remember { mutableStateOf(false) }
 
@@ -60,10 +69,17 @@ fun SignUpScreen(
     ) {
         state.formError?.let { FormErrorBanner(it) }
         AuthTextField(
-            value = state.name,
-            onValueChange = onNameChange,
-            label = stringResource(R.string.field_name),
-            error = state.nameError,
+            value = state.firstName,
+            onValueChange = onFirstNameChange,
+            label = stringResource(R.string.field_first_name),
+            error = state.firstNameError,
+            leadingIcon = Icons.Rounded.Person,
+        )
+        AuthTextField(
+            value = state.lastName,
+            onValueChange = onLastNameChange,
+            label = stringResource(R.string.field_last_name),
+            error = state.lastNameError,
             leadingIcon = Icons.Rounded.Person,
         )
         AuthTextField(
@@ -120,6 +136,8 @@ fun SignUpScreen(
             loading = state.isLoading,
             enabled = state.canSubmit || state.isLoading,
         )
+        OrDivider()
+        GoogleButton(onClick = onGoogle, signingIn = googleSigningIn, enabled = !state.isLoading)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -148,7 +166,7 @@ private const val PHONE = "spec:width=411dp,height=1000dp"
 
 @Composable
 private fun Preview(state: SignUpUiState) {
-    DriveMetricsTheme { SignUpScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+    DriveMetricsTheme { SignUpScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview(name = "Empty", showBackground = true, backgroundColor = BG, device = PHONE)

@@ -3,9 +3,8 @@ package com.example.gpstracker.data.auth
 import com.example.gpstracker.data.remote.ApiClient
 import com.example.gpstracker.data.remote.ApiResult
 import com.example.gpstracker.data.support.TokenProvider
-import com.example.gpstracker.model.api.AuthResponse
-import com.example.gpstracker.model.api.SignInRequest
-import com.example.gpstracker.model.api.SignUpRequest
+import com.example.gpstracker.model.api.ApiError
+import com.example.gpstracker.model.api.RegisterRequest
 import com.example.gpstracker.tracing.Tracing
 import com.example.gpstracker.ui.model.SessionState
 import kotlinx.coroutines.CoroutineScope
@@ -13,34 +12,42 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
- * Accounts on the project's server.
+ * The signed-in driver's account on the project's server, with tokens from the sign-in service.
  *
- * Signing in or up asks the server, which answers with a token. The token is saved with the
- * account, so the app opens signed in after a restart, also without network. Once started, the
- * app asks the server whether the token is still good; if the server says no, the user is
- * signed out. Demo mode (guest) never needs the server.
+ * Signing in with the app's own form sends the email and password to the sign-in service in the
+ * background; creating an account goes through the server, which creates the user there. After
+ * any sign-in the server is asked for the account, which it creates on the driver's first
+ * sign-in. The tokens are saved, so the app opens signed in after a restart, also without
+ * network. An access token works for a few minutes; shortly before it runs out the next request
+ * first gets a new one with the refresh token. When the sign-in service says the sign-in is
+ * over, or the server no longer knows the driver, the driver is signed out. Demo mode (guest)
+ * never needs either.
  *
- * Logs never contain emails, names, passwords or tokens.
+ * Logs never contain emails, names or tokens.
  */
 class RemoteAuthRepository(
     private val api: ApiClient,
     private val sessions: SessionStore,
+    private val signInService: TokenService,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
-) : AuthRepository, TokenProvider {
+) : AuthRepository,
+    TokenProvider {
     private val tracer = Tracing.tracer("auth")
 
     private val _session = MutableStateFlow<SessionState>(SessionState.Loading)
     override val session: StateFlow<SessionState> = _session.asStateFlow()
 
-    /** The token to send with requests that need a signed-in account, or null. */
+    /** The saved sign-in, or null in demo mode or when signed out. */
     @Volatile
-    var token: String? = null
-        private set
+    private var current: SavedSession.SignedIn? = null
 
-    override fun currentToken(): String? = token
+    /** One renewal at a time: the refresh token may be replaced by each one. */
+    private val renewing = Mutex()
 
     private val _accountId = MutableStateFlow<String?>(null)
 
@@ -49,91 +56,157 @@ class RemoteAuthRepository(
 
     init {
         scope.launch {
-            val saved = restore()
-            if (saved != null) checkWithServer(saved)
+            if (restore()) checkWithServer()
         }
     }
 
+    override fun currentAccount(): String? = current?.accountId
+
+    override suspend fun currentToken(): String? {
+        val signedIn = current ?: return null
+        if (signedIn.tokens.accessExpiresAtMs - RENEW_EARLY_MS > clock()) return signedIn.tokens.accessToken
+        return renewing.withLock {
+            val now = current ?: return@withLock null
+            // another request renewed it while this one waited
+            if (now.tokens.accessExpiresAtMs - RENEW_EARLY_MS > clock()) return@withLock now.tokens.accessToken
+            renew(now)
+        }
+    }
+
+    private suspend fun renew(signedIn: SavedSession.SignedIn): String? = when (
+        val result = signInService.renew(
+            signedIn.tokens.refreshToken,
+        )
+    ) {
+        is Renewal.Renewed -> {
+            val renewed = signedIn.copy(tokens = result.tokens)
+            if (current?.accountId == signedIn.accountId) {
+                current = renewed
+                sessions.save(renewed)
+            }
+            renewed.tokens.accessToken
+        }
+
+        Renewal.Ended -> {
+            tracer.warn("sign-in ended, signing out")
+            if (current?.accountId == signedIn.accountId) endLocally(SessionState.SignedOut, SavedSession.None)
+            null
+        }
+
+        // offline: the old token, which the server will refuse; the next request tries again
+        Renewal.Unreachable -> signedIn.tokens.accessToken
+    }
+
     override suspend fun signIn(email: String, password: String): Result<Unit> =
-        finish(api.signIn(SignInRequest(email.trim(), password)), "signed in")
+        when (val outcome = signInService.signIn(email.trim(), password)) {
+            is SignInOutcome.SignedIn -> completeSignIn(outcome.tokens)
+            is SignInOutcome.Failed -> Result.failure(AuthException(outcome.failure))
+            SignInOutcome.Cancelled -> Result.failure(AuthException(AuthFailure.SignInFailed))
+        }
 
-    override suspend fun signUp(name: String, email: String, password: String): Result<Unit> =
-        finish(api.signUp(SignUpRequest(name.trim(), email.trim(), password)), "account created")
+    override suspend fun signUp(firstName: String, lastName: String, email: String, password: String): Result<Unit> {
+        val request = RegisterRequest(firstName.trim(), lastName.trim(), email.trim(), password)
+        return when (val result = api.register(request)) {
+            is ApiResult.Success -> {
+                tracer.info("account created")
+                signIn(email, password)
+            }
 
-    override fun continueAsGuest() {
-        tracer.info("demo started as guest")
-        token = null
-        _accountId.value = null
-        _session.value = SessionState.Guest
-        scope.launch { sessions.save(SavedSession.Guest) }
+            is ApiResult.Failure -> {
+                tracer.warn("account not created", "status" to result.status, "code" to result.error.code)
+                val failure = when (result.error.code) {
+                    ApiError.EMAIL_TAKEN -> AuthFailure.EmailTaken
+                    ApiError.WEAK_PASSWORD -> AuthFailure.WeakPassword
+                    else -> AuthFailure.ServerError
+                }
+                Result.failure(AuthException(failure))
+            }
+
+            ApiResult.Unreachable -> Result.failure(AuthException(AuthFailure.ServerUnreachable))
+        }
     }
 
-    override fun signOut() {
-        tracer.info("signed out")
-        token = null
-        _accountId.value = null
-        _session.value = SessionState.SignedOut
-        scope.launch { sessions.save(SavedSession.None) }
-    }
-
-    private suspend fun finish(result: ApiResult<AuthResponse>, done: String): Result<Unit> = when (result) {
+    override suspend fun completeSignIn(tokens: SignInTokens): Result<Unit> = when (val result = api.me(tokens.accessToken)) {
         is ApiResult.Success -> {
-            val auth = result.value
-            val saved = SavedSession.SignedIn(auth.account.id, auth.account.name, auth.account.email, auth.token, auth.expiresAtMs)
+            val account = result.value
+            val saved = SavedSession.SignedIn(account.id, account.name, account.email, tokens)
             sessions.save(saved)
-            token = auth.token
+            current = saved
             _accountId.value = saved.accountId
             _session.value = SessionState.SignedIn(saved.name, saved.email)
-            tracer.info(done)
+            tracer.info("signed in")
             Result.success(Unit)
         }
 
         is ApiResult.Failure -> {
-            val failure = when (result.status) {
-                HTTP_UNAUTHORIZED -> AuthFailure.InvalidCredentials
-                HTTP_CONFLICT -> AuthFailure.EmailTaken
-                else -> AuthFailure.ServerError
-            }
-            tracer.warn("server refused", "status" to result.status, "code" to result.error.code)
-            Result.failure(AuthException(failure))
+            tracer.warn("server refused the sign-in", "status" to result.status, "code" to result.error.code)
+            scope.launch { signInService.end(tokens.refreshToken) }
+            Result.failure(AuthException(if (result.status == HTTP_CONFLICT) AuthFailure.EmailTaken else AuthFailure.ServerError))
         }
 
         ApiResult.Unreachable -> {
             tracer.warn("server unreachable")
+            scope.launch { signInService.end(tokens.refreshToken) }
             Result.failure(AuthException(AuthFailure.ServerUnreachable))
         }
     }
 
-    /** Opens the app as it was left. Returns the saved account, if any, to be checked. */
-    private suspend fun restore(): SavedSession.SignedIn? {
-        val saved = sessions.load()
-        val state = when {
-            saved == SavedSession.Guest -> SessionState.Guest
-            saved is SavedSession.SignedIn && saved.expiresAtMs > clock() -> SessionState.SignedIn(saved.name, saved.email)
-            else -> SessionState.SignedOut
-        }
-        if (saved is SavedSession.SignedIn && state is SessionState.SignedIn) {
-            token = saved.token
-            _accountId.value = saved.accountId
-        }
-        if (saved is SavedSession.SignedIn && state == SessionState.SignedOut) sessions.save(SavedSession.None)
-        _session.value = state
-        tracer.info("session restored", "state" to state.javaClass.simpleName)
-        return saved.takeIf { state is SessionState.SignedIn } as? SavedSession.SignedIn
+    override fun continueAsGuest() {
+        tracer.info("demo started as guest")
+        endLocally(SessionState.Guest, SavedSession.Guest)
     }
 
-    private suspend fun checkWithServer(saved: SavedSession.SignedIn) {
-        when (val result = api.me(saved.token)) {
+    override fun signOut() {
+        tracer.info("signed out")
+        endLocally(SessionState.SignedOut, SavedSession.None)
+    }
+
+    /** Forgets the sign-in on this phone and tells the sign-in service, which may take a moment. */
+    private fun endLocally(state: SessionState, saved: SavedSession) {
+        val ended = current
+        current = null
+        _accountId.value = null
+        _session.value = state
+        scope.launch {
+            sessions.save(saved)
+            ended?.let { signInService.end(it.tokens.refreshToken) }
+        }
+    }
+
+    /** Opens the app as it was left. Returns true when signed in, to check with the server. */
+    private suspend fun restore(): Boolean {
+        val saved = sessions.load()
+        val state = when (saved) {
+            SavedSession.Guest -> SessionState.Guest
+            is SavedSession.SignedIn -> SessionState.SignedIn(saved.name, saved.email)
+            SavedSession.None -> SessionState.SignedOut
+        }
+        if (saved is SavedSession.SignedIn) {
+            current = saved
+            _accountId.value = saved.accountId
+        }
+        _session.value = state
+        tracer.info("session restored", "state" to state.javaClass.simpleName)
+        return saved is SavedSession.SignedIn
+    }
+
+    private suspend fun checkWithServer() {
+        val signedIn = current ?: return
+        val token = currentToken() ?: return
+        when (val result = api.me(token)) {
             is ApiResult.Success -> {
                 val account = result.value
-                if (account.name != saved.name && _session.value is SessionState.SignedIn) {
-                    sessions.save(saved.copy(name = account.name))
+                val now = current
+                if (account.name != signedIn.name && now?.accountId == signedIn.accountId) {
+                    val renamed = now.copy(name = account.name)
+                    current = renamed
+                    sessions.save(renamed)
                     _session.value = SessionState.SignedIn(account.name, account.email)
                 }
             }
 
-            is ApiResult.Failure -> if (result.status == HTTP_UNAUTHORIZED && token == saved.token) {
-                tracer.warn("session no longer accepted by the server, signing out")
+            is ApiResult.Failure -> if (result.status == HTTP_UNAUTHORIZED && current?.accountId == signedIn.accountId) {
+                tracer.warn("sign-in no longer accepted by the server, signing out")
                 signOut()
             }
 
@@ -145,5 +218,8 @@ class RemoteAuthRepository(
     private companion object {
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_CONFLICT = 409
+
+        /** Renew this long before the access token runs out, so it does not expire on the way. */
+        const val RENEW_EARLY_MS = 60_000L
     }
 }

@@ -11,7 +11,7 @@ import org.junit.Test
 class DataStoreSessionStoreTest {
     private val file = FakePreferencesStore()
     private val store = DataStoreSessionStore(file)
-    private val signedIn = SavedSession.SignedIn("id-1", "Ona", "ona@example.com", "secret-token", 99)
+    private val signedIn = SavedSession.SignedIn("id-1", "Ona", "ona@example.com", SignInTokens("secret-token", 99, "secret-refresh"))
 
     @Test
     fun `nothing saved means signed out`() = runTest {
@@ -27,7 +27,7 @@ class DataStoreSessionStoreTest {
     }
 
     @Test
-    fun `signing out removes the account and the token from the file`() = runTest {
+    fun `signing out removes the account and the tokens from the file`() = runTest {
         store.save(signedIn)
         store.save(SavedSession.Guest)
         assertTrue(file.state.value.asMap().keys.map { it.name } == listOf("kind"))
@@ -40,7 +40,17 @@ class DataStoreSessionStoreTest {
     }
 
     @Test
-    fun `the token is never printed`() {
-        assertTrue("secret-token" !in signedIn.toString() && "ona@" !in signedIn.toString())
+    fun `the tokens are never printed`() {
+        val text = signedIn.toString()
+        assertTrue("secret-token" !in text && "secret-refresh" !in text && "ona@" !in text)
+    }
+
+    @Test
+    fun `a session from before the sign-in service opens signed out`() = runTest {
+        file.state.value = mutablePreferencesOf(
+            stringPreferencesKey("kind") to "server_account",
+            stringPreferencesKey("token") to "old-server-token",
+        )
+        assertEquals(SavedSession.None, store.load())
     }
 }

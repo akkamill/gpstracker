@@ -1,12 +1,13 @@
-# The project's server and its database, running in containers on this computer.
+# The project's server, its database and the sign-in service, running in containers on this computer.
 #
 #   ./gradlew :server:installDist      build the server
-#   docker compose up --build -d       start PostgreSQL and the server
-#   curl http://localhost:8080/health  check that both are up
+#   docker compose up --build -d       start PostgreSQL, Keycloak and the server
+#   curl http://localhost:8080/health  check that the server and its database are up
 #   docker compose down                stop (the data stays in the "db-data" volume)
 #
-# The app uses http://localhost:8080; run "adb reverse tcp:8080 tcp:8080" so that the
-# emulator's (or a USB phone's) localhost leads here.
+# The app uses http://localhost:8080 (server) and http://localhost:8180 (sign-in); run
+#   adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180
+# so that the emulator's (or a USB phone's) localhost leads here.
 # The passwords below are for local development only. For anything else, put real values in a
 # .env file next to this one (it is not committed); see .env.example.
 services:
@@ -27,14 +28,93 @@ services:
       timeout: 3s
       retries: 10
 
+  # Creates Keycloak's own database next to the server's, once; then exits.
+  db-init:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:-drivemetrics-local}
+    entrypoint:
+      - sh
+      - -c
+      - >
+        psql -h db -U drivemetrics -d drivemetrics -tAc "SELECT 1 FROM pg_database WHERE datname = 'keycloak'" | grep -q 1
+        || psql -h db -U drivemetrics -d drivemetrics -c "CREATE DATABASE keycloak"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # Sign-in (OAuth 2.0 / OpenID Connect): accounts, passwords, registration and "Sign in with Google".
+  # Admin console: http://localhost:8180/admin (KEYCLOAK_ADMIN_PASSWORD).
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: drivemetrics
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:-drivemetrics-local}
+      # the address the app and browsers use; it is also the "issuer" written into every token
+      KC_HOSTNAME: ${KEYCLOAK_URL:-http://localhost:8180}
+      KC_HTTP_ENABLED: "true"
+      # behind the HTTPS proxy on the live server; harmless locally
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-admin}
+    volumes:
+      # the realm, created on the first start only
+      - ./keycloak/drivemetrics-realm.json:/opt/keycloak/data/import/drivemetrics-realm.json:ro
+    ports:
+      - "8180:8080"
+    healthcheck:
+      # the image has no curl; ask the health endpoint with bash
+      test:
+        - CMD-SHELL
+        - >
+          exec 3<>/dev/tcp/localhost/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Turns "Sign in with Google" on or off to match .env, after every start; then exits.
+  keycloak-config:
+    image: quay.io/keycloak/keycloak:26.4
+    entrypoint: ["/bin/bash", "/configure.sh"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-local-admin}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SIGN_IN_CLIENT_SECRET: ${SIGN_IN_CLIENT_SECRET:-local-server-secret}
+    volumes:
+      - ./keycloak/configure.sh:/configure.sh:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    restart: "no"
+
   server:
     build: ./server
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/drivemetrics
       DATABASE_USER: drivemetrics
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:-drivemetrics-local}
-      JWT_SECRET: ${JWT_SECRET:-local-development-secret-change-me-0123456789}
-      # demo@drivemetrics.app / demo1234, for trying the app
+      # Sign-in tokens come from Keycloak: the server checks their signature with Keycloak's
+      # public keys (fetched inside Docker) and that they were issued for this server.
+      OIDC_ISSUER: ${KEYCLOAK_URL:-http://localhost:8180}/realms/drivemetrics
+      # Keycloak inside Docker: its public keys, and creating users for the app's Create account form
+      OIDC_INTERNAL_URL: http://keycloak:8080/realms/drivemetrics
+      OIDC_CLIENT_SECRET: ${SIGN_IN_CLIENT_SECRET:-local-server-secret}
+      OIDC_AUDIENCE: drivemetrics-server
+      # eight weeks of trips for demo@drivemetrics.app (the account itself is in Keycloak)
       SEED_DEMO_ACCOUNT: "true"
       # road reports of "other drivers" along the demo routes
       SEED_DEMO_REPORTS: "true"
@@ -44,6 +124,8 @@ services:
       - "8080:8080"
     depends_on:
       db:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     restart: unless-stopped
 

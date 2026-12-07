@@ -15,7 +15,7 @@ class PostgresTripStoreTest {
     private val store by lazy { PostgresTripStore(dataSource) }
 
     private suspend fun driver(): UUID = UUID.randomUUID().also {
-        PostgresAccountRepository(dataSource).insert(Account(it, "$it@example.com", "Driver", "hash", "salt"))
+        PostgresAccountRepository(dataSource).insert(Account(it, it.toString(), "$it@example.com", "Driver"))
     }
 
     @Test

@@ -8,7 +8,8 @@ import com.example.gpstracker.data.auth.AuthFailure
 object AuthMessages {
     fun field(context: Context, error: FieldError): String = context.getString(
         when (error) {
-            FieldError.NameBlank -> R.string.error_name
+            FieldError.FirstNameBlank -> R.string.error_first_name
+            FieldError.LastNameBlank -> R.string.error_last_name
             FieldError.EmailInvalid -> R.string.error_email
             FieldError.PasswordWeak -> R.string.error_password
             FieldError.PasswordMismatch -> R.string.error_confirm
@@ -21,6 +22,8 @@ object AuthMessages {
     fun failure(context: Context, failure: AuthFailure): String = context.getString(
         when (failure) {
             AuthFailure.InvalidCredentials -> R.string.error_credentials
+            AuthFailure.WeakPassword -> R.string.error_weak_password
+            AuthFailure.SignInFailed -> R.string.error_sign_in_failed
             AuthFailure.EmailTaken -> R.string.error_email_taken
             AuthFailure.ServerUnreachable -> R.string.error_server_unreachable
             AuthFailure.ServerError -> R.string.error_server

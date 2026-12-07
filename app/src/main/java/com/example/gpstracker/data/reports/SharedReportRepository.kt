@@ -63,7 +63,7 @@ class SharedReportRepository(
 
     override fun add(report: RoadReport) {
         local.add(report)
-        if (tokens.currentToken() == null) {
+        if (tokens.currentAccount() == null) {
             localOnly += report.id
         } else {
             unsent[report.id] = report
@@ -73,7 +73,7 @@ class SharedReportRepository(
 
     override fun vote(id: String, stillThere: Boolean) {
         local.vote(id, stillThere)
-        if (tokens.currentToken() != null && id !in localOnly) {
+        if (tokens.currentAccount() != null && id !in localOnly) {
             unsentVotes[id] = stillThere
             scope.launch { sendVotes() }
         }

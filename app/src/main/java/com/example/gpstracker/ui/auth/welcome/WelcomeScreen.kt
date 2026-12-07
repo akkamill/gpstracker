@@ -16,6 +16,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -23,18 +27,29 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
+import com.example.gpstracker.ui.auth.components.FormErrorBanner
 import com.example.gpstracker.ui.auth.components.PrimaryButton
+import com.example.gpstracker.ui.auth.google.GoogleButton
+import com.example.gpstracker.ui.auth.google.OrDivider
+import com.example.gpstracker.ui.components.InfoBottomSheet
 import com.example.gpstracker.ui.components.SpeedLimitSign
 import com.example.gpstracker.ui.theme.DriveMetricsTheme
 
-/** First screen when signed out: the app mark, a one-line promise and three ways in. */
+/**
+ * First screen when signed out: the app mark, a one-line promise and the ways in: the app's own
+ * forms, Google, or the demo without an account. While a Google sign-in finishes, the buttons wait.
+ */
 @Composable
 fun WelcomeScreen(
     onCreateAccount: () -> Unit,
     onSignIn: () -> Unit,
+    onGoogle: () -> Unit,
     onTryDemo: () -> Unit,
     modifier: Modifier = Modifier,
+    signingIn: Boolean = false,
+    error: String? = null,
 ) {
+    var showPrivacy by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -63,19 +78,55 @@ fun WelcomeScreen(
                 textAlign = TextAlign.Center,
             )
             Box(Modifier.height(24.dp))
-            PrimaryButton(text = stringResource(R.string.welcome_create), onClick = onCreateAccount)
+            error?.let { FormErrorBanner(it) }
+            PrimaryButton(text = stringResource(R.string.welcome_create), onClick = onCreateAccount, enabled = !signingIn)
             OutlinedButton(
                 onClick = onSignIn,
+                enabled = !signingIn,
                 shape = MaterialTheme.shapes.small,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(stringResource(R.string.welcome_sign_in), style = MaterialTheme.typography.titleMedium) }
-            TextButton(onClick = onTryDemo) { Text(stringResource(R.string.welcome_try_demo)) }
+            OrDivider()
+            GoogleButton(onClick = onGoogle, signingIn = signingIn)
+            TextButton(onClick = onTryDemo, enabled = !signingIn) { Text(stringResource(R.string.welcome_try_demo)) }
+            TextButton(onClick = { showPrivacy = true }) { Text(stringResource(R.string.welcome_privacy)) }
         }
+    }
+
+    if (showPrivacy) {
+        InfoBottomSheet(
+            title = stringResource(R.string.privacy_title),
+            text = stringResource(R.string.privacy_body),
+            onDismiss = { showPrivacy = false },
+        )
     }
 }
 
-@Preview(showBackground = true, backgroundColor = 0xFF0F1417, device = "spec:width=411dp,height=891dp")
+private const val BG = 0xFF0F1417
+private const val PHONE = "spec:width=411dp,height=891dp"
+
+@Preview(showBackground = true, backgroundColor = BG, device = PHONE)
 @Composable
 private fun WelcomePreview() {
-    DriveMetricsTheme { WelcomeScreen(onCreateAccount = {}, onSignIn = {}, onTryDemo = {}) }
+    DriveMetricsTheme { WelcomeScreen(onCreateAccount = {}, onSignIn = {}, onGoogle = {}, onTryDemo = {}) }
+}
+
+@Preview(name = "Signing in", showBackground = true, backgroundColor = BG, device = PHONE)
+@Composable
+private fun WelcomeSigningInPreview() {
+    DriveMetricsTheme { WelcomeScreen(onCreateAccount = {}, onSignIn = {}, onGoogle = {}, onTryDemo = {}, signingIn = true) }
+}
+
+@Preview(name = "Server unreachable", showBackground = true, backgroundColor = BG, device = PHONE)
+@Composable
+private fun WelcomeErrorPreview() {
+    DriveMetricsTheme {
+        WelcomeScreen(
+            onCreateAccount = {},
+            onSignIn = {},
+            onGoogle = {},
+            onTryDemo = {},
+            error = "Can't reach the DriveMetrics server. Check your connection and try again.",
+        )
+    }
 }

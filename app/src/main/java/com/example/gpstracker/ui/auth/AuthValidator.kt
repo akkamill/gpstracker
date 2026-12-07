@@ -4,7 +4,8 @@ import com.example.gpstracker.data.estimate.parseDecimal
 
 /** What is wrong with a form field. View models turn these into texts. */
 enum class FieldError {
-    NameBlank,
+    FirstNameBlank,
+    LastNameBlank,
     EmailInvalid,
     PasswordWeak,
     PasswordMismatch,
@@ -18,8 +19,9 @@ object AuthValidator {
     private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")
     private const val MIN_PASSWORD_LENGTH = 8
 
-    fun validateName(name: String): FieldError? =
-        if (name.isBlank()) FieldError.NameBlank else null
+    fun validateFirstName(name: String): FieldError? = if (name.isBlank()) FieldError.FirstNameBlank else null
+
+    fun validateLastName(name: String): FieldError? = if (name.isBlank()) FieldError.LastNameBlank else null
 
     fun validateEmail(email: String): FieldError? =
         if (EMAIL.matches(email.trim())) null else FieldError.EmailInvalid

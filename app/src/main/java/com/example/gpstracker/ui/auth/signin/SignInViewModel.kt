@@ -44,7 +44,7 @@ class SignInViewModel(
                 it.copy(
                     isLoading = false,
                     formError = result.exceptionOrNull()?.let { _ ->
-                        AuthMessages.failure(context, failure ?: AuthFailure.InvalidCredentials)
+                        AuthMessages.failure(context, failure ?: AuthFailure.ServerError)
                     },
                 )
             }

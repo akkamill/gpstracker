@@ -131,23 +131,24 @@ object PreviewStates {
 
     val signUpEmpty = SignUpUiState()
     val signUpErrors = SignUpUiState(
-        name = "",
+        firstName = "Kamila",
         email = "kamila@",
         password = "abc",
         confirmPassword = "abcd",
         acceptedPrivacy = true,
-        nameError = "Enter your name.",
+        lastNameError = "Enter your last name.",
         emailError = "Enter a valid email address.",
         passwordError = "Use at least 8 characters with a letter and a number.",
         confirmError = "Passwords do not match.",
     )
     val signUpEmailExists = SignUpUiState(
-        name = "Kamila",
+        firstName = "Kamila",
+        lastName = "K.",
         email = "demo@drivemetrics.app",
         password = "demo1234",
         confirmPassword = "demo1234",
         acceptedPrivacy = true,
-        formError = "An account with this email already exists.",
+        formError = "An account with this email already exists. Sign in instead.",
     )
     val signUpLoading = signUpEmailExists.copy(formError = null, isLoading = true)
 

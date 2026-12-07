@@ -20,13 +20,15 @@ data class SignInUiState(
 }
 
 data class SignUpUiState(
-    val name: String = "",
+    val firstName: String = "",
+    val lastName: String = "",
     val email: String = "",
     val password: String = "",
     val confirmPassword: String = "",
     val passwordVisible: Boolean = false,
     val acceptedPrivacy: Boolean = false,
-    val nameError: String? = null,
+    val firstNameError: String? = null,
+    val lastNameError: String? = null,
     val emailError: String? = null,
     val passwordError: String? = null,
     val confirmError: String? = null,
@@ -34,7 +36,7 @@ data class SignUpUiState(
     val isLoading: Boolean = false,
 ) {
     val canSubmit: Boolean
-        get() = name.isNotBlank() && email.isNotBlank() && password.isNotBlank() &&
+        get() = firstName.isNotBlank() && lastName.isNotBlank() && email.isNotBlank() && password.isNotBlank() &&
             confirmPassword.isNotBlank() && acceptedPrivacy && !isLoading
 }
 

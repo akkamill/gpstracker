@@ -6,10 +6,11 @@ import org.junit.Test
 
 class AuthValidatorTest {
     @Test
-    fun `name must not be blank`() {
-        assertNull(AuthValidator.validateName("Kamila"))
-        assertEquals(FieldError.NameBlank, AuthValidator.validateName("   "))
-        assertEquals(FieldError.NameBlank, AuthValidator.validateName(""))
+    fun `first and last name must not be blank`() {
+        assertNull(AuthValidator.validateFirstName("Kamila"))
+        assertNull(AuthValidator.validateLastName("K."))
+        assertEquals(FieldError.FirstNameBlank, AuthValidator.validateFirstName("   "))
+        assertEquals(FieldError.LastNameBlank, AuthValidator.validateLastName(""))
     }
 
     @Test

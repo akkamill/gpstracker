@@ -3,10 +3,12 @@ package com.example.gpstracker.di
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.gpstracker.BuildConfig
+import com.example.gpstracker.data.auth.AppAuthSignInService
 import com.example.gpstracker.data.auth.AuthRepository
 import com.example.gpstracker.data.auth.DataStoreSessionStore
 import com.example.gpstracker.data.auth.RemoteAuthRepository
 import com.example.gpstracker.data.auth.SessionStore
+import com.example.gpstracker.data.auth.SignInService
 import com.example.gpstracker.data.drive.DriveRepository
 import com.example.gpstracker.data.drive.TelemetryDriveRepository
 import com.example.gpstracker.data.emergency.EmergencyNotifier
@@ -39,6 +41,7 @@ import com.example.gpstracker.simulator.vehicle.CommunityReports
 import com.example.gpstracker.simulator.vehicle.SimulatedCar
 import com.example.gpstracker.tracing.Tracing
 import com.example.gpstracker.ui.auth.SessionViewModel
+import com.example.gpstracker.ui.auth.google.GoogleSignInViewModel
 import com.example.gpstracker.ui.auth.signin.SignInViewModel
 import com.example.gpstracker.ui.auth.signup.SignUpViewModel
 import com.example.gpstracker.ui.auth.vehicle.VehicleSetupViewModel
@@ -100,7 +103,9 @@ val dataModule = module {
     }
     single { ApiClient.httpClient() }
     single { ApiClient(get(), BuildConfig.SERVER_URL) }
-    single { RemoteAuthRepository(get(), get(), get(AppScope)) }
+    // sign-in on the sign-in service's page (Keycloak), with PKCE
+    single<SignInService> { AppAuthSignInService(androidContext(), BuildConfig.SIGN_IN_URL) }
+    single { RemoteAuthRepository(get(), get(), get<SignInService>(), get(AppScope)) }
     single<AuthRepository> { get<RemoteAuthRepository>() }
     // started with the app, so a signed-in driver's trips sync without waiting for a new one
     single(createdAtStart = true) {
@@ -163,6 +168,7 @@ val dataModule = module {
 
 val viewModelModule = module {
     viewModel { SessionViewModel(get()) }
+    viewModel { GoogleSignInViewModel(get(), get()) }
     viewModel { SignInViewModel(androidApplication(), get()) }
     viewModel { SignUpViewModel(androidApplication(), get()) }
     viewModel { VehicleSetupViewModel(androidApplication(), get()) }

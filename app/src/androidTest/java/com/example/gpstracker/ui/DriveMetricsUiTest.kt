@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -17,6 +18,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.gpstracker.data.fake.PreviewStates
 import com.example.gpstracker.ui.auth.signin.SignInScreen
 import com.example.gpstracker.ui.auth.signup.SignUpScreen
+import com.example.gpstracker.ui.auth.welcome.WelcomeScreen
 import com.example.gpstracker.ui.crash.CrashAlertOverlay
 import com.example.gpstracker.ui.drive.DriveScreen
 import com.example.gpstracker.ui.insights.InsightsScreen
@@ -243,6 +245,42 @@ class DriveMetricsUiTest {
     }
 
     @Test
+    fun welcomeOffersTheFormsGoogleAndTheDemo() {
+        var signIns = 0
+        var google = 0
+        rule.setContent {
+            DriveMetricsTheme {
+                WelcomeScreen(onCreateAccount = {}, onSignIn = { signIns++ }, onGoogle = { google++ }, onTryDemo = {})
+            }
+        }
+        rule.onNodeWithText("Create account").assertIsDisplayed()
+        rule.onNodeWithText("Try the demo").assertIsDisplayed()
+        rule.onNodeWithText("Sign in").performClick()
+        rule.onNodeWithText("Continue with Google").performClick()
+        assertEquals(1, signIns)
+        assertEquals(1, google)
+    }
+
+    @Test
+    fun welcomeShowsWhyGoogleSignInFailedAndWaitsWhileSigningIn() {
+        rule.setContent {
+            DriveMetricsTheme {
+                WelcomeScreen(
+                    onCreateAccount = {},
+                    onSignIn = {},
+                    onGoogle = {},
+                    onTryDemo = {},
+                    signingIn = true,
+                    error = "Sign-in did not work. Try again.",
+                )
+            }
+        }
+        rule.onNodeWithText("Sign-in did not work. Try again.").assertIsDisplayed()
+        rule.onNodeWithText("Signing in with Google…").assertIsDisplayed()
+        rule.onNodeWithText("Sign in").assertIsNotEnabled()
+    }
+
+    @Test
     fun signInShowsWrongPasswordError() {
         rule.setContent {
             DriveMetricsTheme {
@@ -250,17 +288,18 @@ class DriveMetricsUiTest {
             }
         }
         rule.onNodeWithText("Email or password is incorrect.").assertIsDisplayed()
+        rule.onNodeWithText("Continue with Google").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun signUpShowsFieldErrors() {
         rule.setContent {
             DriveMetricsTheme {
-                SignUpScreen(PreviewStates.signUpErrors, {}, {}, {}, {}, {}, {}, {}, {}, {})
+                SignUpScreen(PreviewStates.signUpErrors, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
             }
         }
-        rule.onNodeWithText("Enter your name.").assertIsDisplayed()
-        rule.onNodeWithText("Passwords do not match.").assertIsDisplayed()
+        rule.onNodeWithText("Enter your last name.").assertIsDisplayed()
+        rule.onNodeWithText("Passwords do not match.").performScrollTo().assertIsDisplayed()
     }
 
     @Test

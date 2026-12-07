@@ -53,6 +53,7 @@ fun DriveMetricsNavHost(
                 WelcomeRoute(
                     onCreateAccount = { navController.navigate(SignUpDestination) },
                     onSignIn = { navController.navigate(SignInDestination) },
+                    onSignedIn = ::enterMain,
                     onGuestStarted = ::enterMain,
                 )
             }
@@ -68,6 +69,7 @@ fun DriveMetricsNavHost(
             composable<SignUpDestination> {
                 SignUpRoute(
                     onSignedUp = {
+                        // a new driver sets up their car first
                         navController.navigate(VehicleSetupDestination(fromSettings = false)) {
                             popUpTo(navController.graph.id) { inclusive = true }
                         }

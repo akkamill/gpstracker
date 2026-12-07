@@ -26,7 +26,7 @@ class PostgresReportStoreTest {
     private val spot = LatLon(10.0 + Math.random() * 50, 10.0 + Math.random() * 50)
 
     private suspend fun driver(): UUID = UUID.randomUUID().also {
-        PostgresAccountRepository(dataSource).insert(Account(it, "$it@example.com", "Driver", "hash", "salt"))
+        PostgresAccountRepository(dataSource).insert(Account(it, it.toString(), "$it@example.com", "Driver"))
     }
 
     private fun report(id: String = UUID.randomUUID().toString(), at: LatLon = spot) =

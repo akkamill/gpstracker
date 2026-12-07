@@ -13,15 +13,14 @@ sealed interface SavedSession {
 
     data object Guest : SavedSession
 
-    /** A server account and the token the server gave for it. */
+    /** A server account and the sign-in service's tokens for it. */
     data class SignedIn(
         val accountId: String,
         val name: String,
         val email: String,
-        val token: String,
-        val expiresAtMs: Long,
+        val tokens: SignInTokens,
     ) : SavedSession {
-        override fun toString() = "SignedIn(accountId=$accountId, name=***, email=***, token=***, expiresAtMs=$expiresAtMs)"
+        override fun toString() = "SignedIn(accountId=$accountId, name=***, email=***, tokens=$tokens)"
     }
 }
 
@@ -42,15 +41,16 @@ class InMemorySessionStore(private var session: SavedSession = SavedSession.None
 
 /**
  * Keeps the session in a preferences file of its own, in the app's private storage, never a
- * password. The file is left out of backups (see res/xml), so the token stays on this phone.
+ * password. The file is left out of backups (see res/xml), so the tokens stay on this phone.
  */
 class DataStoreSessionStore(private val store: DataStore<Preferences>) : SessionStore {
     private val kind = stringPreferencesKey("kind")
     private val accountId = stringPreferencesKey("account_id")
     private val name = stringPreferencesKey("name")
     private val email = stringPreferencesKey("email")
-    private val token = stringPreferencesKey("token")
-    private val expiresAt = longPreferencesKey("expires_at_ms")
+    private val accessToken = stringPreferencesKey("access_token")
+    private val accessExpiresAt = longPreferencesKey("access_expires_at_ms")
+    private val refreshToken = stringPreferencesKey("refresh_token")
 
     override suspend fun load(): SavedSession {
         val prefs = store.data.first()
@@ -59,16 +59,22 @@ class DataStoreSessionStore(private val store: DataStore<Preferences>) : Session
 
             KIND_SIGNED_IN -> signedIn(prefs) ?: SavedSession.None
 
-            // includes sessions of the old phone-only accounts, which have no token
+            // includes sessions of older versions (phone-only accounts, the server's own
+            // passwords): those drivers sign in once more
             else -> SavedSession.None
         }
     }
 
-    /** Null when any part is missing, for example in a file written by an older version. */
+    /** Null when any part is missing. */
     private fun signedIn(prefs: Preferences): SavedSession.SignedIn? {
-        val expires = prefs[expiresAt] ?: return null
-        val parts = listOf(accountId, name, email, token).map { prefs[it] ?: return null }
-        return SavedSession.SignedIn(accountId = parts[0], name = parts[1], email = parts[2], token = parts[3], expiresAtMs = expires)
+        val expires = prefs[accessExpiresAt] ?: return null
+        val parts = listOf(accountId, name, email, accessToken, refreshToken).map { prefs[it] ?: return null }
+        return SavedSession.SignedIn(
+            accountId = parts[0],
+            name = parts[1],
+            email = parts[2],
+            tokens = SignInTokens(accessToken = parts[3], accessExpiresAtMs = expires, refreshToken = parts[4]),
+        )
     }
 
     override suspend fun save(session: SavedSession) {
@@ -84,8 +90,9 @@ class DataStoreSessionStore(private val store: DataStore<Preferences>) : Session
                     prefs[accountId] = session.accountId
                     prefs[name] = session.name
                     prefs[email] = session.email
-                    prefs[token] = session.token
-                    prefs[expiresAt] = session.expiresAtMs
+                    prefs[accessToken] = session.tokens.accessToken
+                    prefs[accessExpiresAt] = session.tokens.accessExpiresAtMs
+                    prefs[refreshToken] = session.tokens.refreshToken
                 }
             }
         }
@@ -93,6 +100,6 @@ class DataStoreSessionStore(private val store: DataStore<Preferences>) : Session
 
     private companion object {
         const val KIND_GUEST = "guest"
-        const val KIND_SIGNED_IN = "server_account"
+        const val KIND_SIGNED_IN = "sign_in_service"
     }
 }

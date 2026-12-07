@@ -25,11 +25,16 @@ import com.example.gpstracker.ui.auth.components.AuthTextField
 import com.example.gpstracker.ui.auth.components.FormErrorBanner
 import com.example.gpstracker.ui.auth.components.PasswordField
 import com.example.gpstracker.ui.auth.components.PrimaryButton
+import com.example.gpstracker.ui.auth.google.GoogleButton
+import com.example.gpstracker.ui.auth.google.OrDivider
 import com.example.gpstracker.ui.model.SignInUiState
 import com.example.gpstracker.ui.theme.DriveMetricsTheme
 import kotlinx.coroutines.launch
 
-/** Sign in form. Stateless apart from the one-off "reset not available" snackbar. */
+/**
+ * Sign in form: the email and password go to the sign-in service in the background. Below it,
+ * "Continue with Google". Stateless apart from the one-off "reset not available" snackbar.
+ */
 @Composable
 fun SignInScreen(
     state: SignInUiState,
@@ -41,6 +46,8 @@ fun SignInScreen(
     onGoToSignUp: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onGoogle: () -> Unit = {},
+    googleSigningIn: Boolean = false,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -84,6 +91,8 @@ fun SignInScreen(
             loading = state.isLoading,
             enabled = state.canSubmit || state.isLoading,
         )
+        OrDivider()
+        GoogleButton(onClick = onGoogle, signingIn = googleSigningIn, enabled = !state.isLoading)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,

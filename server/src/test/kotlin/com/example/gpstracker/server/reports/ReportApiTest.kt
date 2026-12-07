@@ -1,6 +1,5 @@
 package com.example.gpstracker.server.reports
 
-import com.example.gpstracker.domain.auth.PasswordHasher
 import com.example.gpstracker.model.api.ApiError
 import com.example.gpstracker.model.api.NewReportRequest
 import com.example.gpstracker.model.api.VoteRequest
@@ -10,8 +9,8 @@ import com.example.gpstracker.model.reports.ReportType
 import com.example.gpstracker.model.reports.RoadReport
 import com.example.gpstracker.server.ServerDependencies
 import com.example.gpstracker.server.accounts.InMemoryAccountRepository
-import com.example.gpstracker.server.auth.AuthService
-import com.example.gpstracker.server.auth.Tokens
+import com.example.gpstracker.server.auth.AccountService
+import com.example.gpstracker.server.auth.TestSignIn
 import com.example.gpstracker.server.driveMetrics
 import com.example.gpstracker.server.support.InMemorySupportRepository
 import com.example.gpstracker.server.support.SupportHub
@@ -40,7 +39,6 @@ import org.junit.Test
 class ReportApiTest {
     private var now = 1_700_000_000_000L
     private val minute = 60_000L
-    private val tokens = Tokens(secret = "a".repeat(32), lifetimeMs = Long.MAX_VALUE / 2, clock = { now })
     private val store = InMemoryReportStore()
     private val service = ReportService(store, clock = { now })
     private val ona = UUID.randomUUID()
@@ -51,8 +49,8 @@ class ReportApiTest {
         application {
             driveMetrics(
                 ServerDependencies(
-                    auth = AuthService(InMemoryAccountRepository(), tokens, PasswordHasher(iterations = 2)),
-                    tokens = tokens,
+                    accounts = AccountService(InMemoryAccountRepository()),
+                    signIn = TestSignIn.issuer,
                     databaseUp = { true },
                     support = SupportHub(InMemorySupportRepository()),
                     reports = service,
@@ -64,7 +62,7 @@ class ReportApiTest {
         test(createClient { install(ContentNegotiation) { json() } })
     }
 
-    private fun token(account: UUID) = tokens.issue(account).first
+    private fun token(account: UUID) = TestSignIn.token(account)
 
     private suspend fun HttpClient.report(account: UUID, request: NewReportRequest) = post("/api/reports") {
         bearerAuth(token(account))

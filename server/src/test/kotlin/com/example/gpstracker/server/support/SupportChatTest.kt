@@ -1,6 +1,5 @@
 package com.example.gpstracker.server.support
 
-import com.example.gpstracker.domain.auth.PasswordHasher
 import com.example.gpstracker.model.api.ApiError
 import com.example.gpstracker.model.api.ChatClientEvent
 import com.example.gpstracker.model.api.ChatJson
@@ -8,8 +7,8 @@ import com.example.gpstracker.model.api.ChatSender
 import com.example.gpstracker.model.api.ChatServerEvent
 import com.example.gpstracker.server.ServerDependencies
 import com.example.gpstracker.server.accounts.InMemoryAccountRepository
-import com.example.gpstracker.server.auth.AuthService
-import com.example.gpstracker.server.auth.Tokens
+import com.example.gpstracker.server.auth.AccountService
+import com.example.gpstracker.server.auth.TestSignIn
 import com.example.gpstracker.server.driveMetrics
 import com.example.gpstracker.server.reports.InMemoryReportStore
 import com.example.gpstracker.server.reports.ReportService
@@ -40,7 +39,6 @@ import org.junit.Test
 /** The support chat end to end over real WebSockets, with storage in memory. */
 class SupportChatTest {
     private val sink = MemorySink()
-    private val tokens = Tokens(secret = "a".repeat(32), lifetimeMs = 60_000)
     private val ona = UUID.randomUUID()
     private val jonas = UUID.randomUUID()
     private val names = mapOf(ona to "Ona", jonas to "Jonas")
@@ -58,8 +56,8 @@ class SupportChatTest {
         application {
             driveMetrics(
                 ServerDependencies(
-                    auth = AuthService(InMemoryAccountRepository(), tokens, PasswordHasher(iterations = 2)),
-                    tokens = tokens,
+                    accounts = AccountService(InMemoryAccountRepository()),
+                    signIn = TestSignIn.issuer,
                     databaseUp = { true },
                     reports = ReportService(InMemoryReportStore()),
                     trips = InMemoryTripStore(),
@@ -72,7 +70,7 @@ class SupportChatTest {
     }
 
     private suspend fun HttpClient.driver(account: UUID) =
-        webSocketSession("/api/support/chat") { bearerAuth(tokens.issue(account).first) }
+        webSocketSession("/api/support/chat") { bearerAuth(TestSignIn.token(account)) }
 
     private suspend fun HttpClient.agent(key: String = AGENT_KEY) = webSocketSession("/api/support/agent?key=$key")
 
