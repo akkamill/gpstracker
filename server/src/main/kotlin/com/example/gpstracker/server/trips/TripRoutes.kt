@@ -3,18 +3,16 @@ package com.example.gpstracker.server.trips
 import com.example.gpstracker.model.api.ApiError
 import com.example.gpstracker.model.trip.SavedTrip
 import com.example.gpstracker.server.ApiException
+import com.example.gpstracker.server.auth.driverId
 import com.example.gpstracker.tracing.Tracing
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.auth.authenticate
-import io.ktor.server.auth.jwt.JWTPrincipal
-import io.ktor.server.auth.principal
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
-import java.util.UUID
 
 /** Limits of what one driver can store. */
 object TripLimits {
@@ -33,7 +31,7 @@ fun Route.trips(store: TripStore, tokenAuth: String) {
     authenticate(tokenAuth) {
         route("/trips") {
             get {
-                call.respond(store.trips(call.accountId(), TripLimits.MAX_TRIPS_LISTED))
+                call.respond(store.trips(call.driverId(), TripLimits.MAX_TRIPS_LISTED))
             }
             put("/{id}") {
                 val trip = call.receive<SavedTrip>()
@@ -43,7 +41,7 @@ fun Route.trips(store: TripStore, tokenAuth: String) {
                     trip.trip.events.size <= TripLimits.MAX_EVENTS &&
                     trip.trip.score in 0..MAX_SCORE
                 if (!ok) throw ApiException(HttpStatusCode.BadRequest, ApiError(ApiError.INVALID_INPUT, "This trip cannot be saved."))
-                store.save(call.accountId(), trip)
+                store.save(call.driverId(), trip)
                 tracer.info("trip saved for an account", "score" to trip.trip.score)
                 call.respond(trip)
             }
@@ -52,6 +50,3 @@ fun Route.trips(store: TripStore, tokenAuth: String) {
 }
 
 private const val MAX_SCORE = 100
-
-private fun io.ktor.server.routing.RoutingCall.accountId(): UUID =
-    UUID.fromString(principal<JWTPrincipal>()!!.payload.subject)

@@ -5,8 +5,7 @@ import com.example.gpstracker.model.api.ChatClientEvent
 import com.example.gpstracker.model.api.ChatJson
 import com.example.gpstracker.model.api.ChatServerEvent
 import com.example.gpstracker.model.api.decodeChatOrNull
-import io.ktor.server.auth.jwt.JWTPrincipal
-import io.ktor.server.auth.principal
+import com.example.gpstracker.server.auth.driverId
 import io.ktor.server.routing.Route
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.server.websocket.webSocket
@@ -15,12 +14,11 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import java.security.MessageDigest
-import java.util.UUID
 
 /** `WS /api/support/chat`: a signed-in driver's chat. Must sit inside an authenticated route. */
 fun Route.driverChat(hub: SupportHub) {
     webSocket("/support/chat") {
-        val accountId = UUID.fromString(call.principal<JWTPrincipal>()!!.payload.subject)
+        val accountId = call.driverId()
         val peer = peer()
         val conversationId = hub.driverJoined(accountId, peer)
         try {

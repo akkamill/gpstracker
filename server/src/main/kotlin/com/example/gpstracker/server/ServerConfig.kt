@@ -9,34 +9,38 @@ data class ServerConfig(
     val databaseUrl: String,
     val databaseUser: String,
     val databasePassword: String,
-    /** Signs the login tokens. Anyone who knows it can make tokens, so it is never committed for real use. */
-    val jwtSecret: String,
-    val tokenLifetimeDays: Long,
-    /** Creates the demo account at start, for local development and demos. */
+    /** The sign-in service whose tokens the server accepts, exactly as written in the tokens ("iss"). */
+    val oidcIssuer: String,
+    /** Where the server fetches the sign-in service's public keys. */
+    val oidcJwksUrl: String,
+    /** Tokens must name this server as their audience ("aud"). */
+    val oidcAudience: String,
+    /** Gives the demo account its demo trips, for local development and demos. */
     val seedDemoAccount: Boolean = false,
     /** The support team's key for the chat page; without one, the page cannot join chats. */
     val supportAgentKey: String? = null,
     /** Keeps demo road reports along the demo routes, for local development and demos. */
     val seedDemoReports: Boolean = false,
 ) {
-    override fun toString() = "ServerConfig(port=$port, databaseUrl=$databaseUrl, databaseUser=$databaseUser, secrets=***)"
+    override fun toString() =
+        "ServerConfig(port=$port, databaseUrl=$databaseUrl, databaseUser=$databaseUser, oidcIssuer=$oidcIssuer, secrets=***)"
 
     companion object {
-        const val MIN_SECRET_LENGTH = 32
         private const val DEFAULT_PORT = 8080
-        private const val DEFAULT_TOKEN_DAYS = 30L
+        private const val DEFAULT_AUDIENCE = "drivemetrics-server"
 
         fun fromEnvironment(env: Map<String, String> = System.getenv()): ServerConfig {
             fun required(name: String) = env[name]?.takeIf { it.isNotBlank() } ?: error("Environment variable $name is not set")
-            val secret = required("JWT_SECRET")
-            require(secret.length >= MIN_SECRET_LENGTH) { "JWT_SECRET must be at least $MIN_SECRET_LENGTH characters" }
+            val issuer = required("OIDC_ISSUER").trimEnd('/')
             return ServerConfig(
                 port = env["PORT"]?.toIntOrNull() ?: DEFAULT_PORT,
                 databaseUrl = required("DATABASE_URL"),
                 databaseUser = required("DATABASE_USER"),
                 databasePassword = required("DATABASE_PASSWORD"),
-                jwtSecret = secret,
-                tokenLifetimeDays = env["TOKEN_LIFETIME_DAYS"]?.toLongOrNull() ?: DEFAULT_TOKEN_DAYS,
+                oidcIssuer = issuer,
+                // without a separate address, the keys come from where the tokens come from
+                oidcJwksUrl = env["OIDC_JWKS_URL"]?.takeIf { it.isNotBlank() } ?: "$issuer/protocol/openid-connect/certs",
+                oidcAudience = env["OIDC_AUDIENCE"]?.takeIf { it.isNotBlank() } ?: DEFAULT_AUDIENCE,
                 seedDemoAccount = env["SEED_DEMO_ACCOUNT"].toBoolean(),
                 supportAgentKey = env["SUPPORT_AGENT_KEY"]?.takeIf { it.isNotBlank() },
                 seedDemoReports = env["SEED_DEMO_REPORTS"].toBoolean(),

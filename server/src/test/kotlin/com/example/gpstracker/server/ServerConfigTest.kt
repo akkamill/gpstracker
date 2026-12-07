@@ -11,28 +11,33 @@ class ServerConfigTest {
         "DATABASE_URL" to "jdbc:postgresql://db:5432/drivemetrics",
         "DATABASE_USER" to "drivemetrics",
         "DATABASE_PASSWORD" to "db-password",
-        "JWT_SECRET" to "s".repeat(40),
+        "OIDC_ISSUER" to "https://sign-in.example.org/realms/drivemetrics/",
     )
 
     @Test
     fun `reads the environment with sensible defaults`() {
         val config = ServerConfig.fromEnvironment(env)
         assertEquals(8080, config.port)
-        assertEquals(30L, config.tokenLifetimeDays)
+        assertEquals("https://sign-in.example.org/realms/drivemetrics", config.oidcIssuer)
+        assertEquals("https://sign-in.example.org/realms/drivemetrics/protocol/openid-connect/certs", config.oidcJwksUrl)
+        assertEquals("drivemetrics-server", config.oidcAudience)
         assertFalse(config.seedDemoAccount)
         assertTrue(ServerConfig.fromEnvironment(env + ("SEED_DEMO_ACCOUNT" to "true")).seedDemoAccount)
         assertEquals(9000, ServerConfig.fromEnvironment(env + ("PORT" to "9000")).port)
+        assertEquals(
+            "http://keycloak:8080/certs",
+            ServerConfig.fromEnvironment(env + ("OIDC_JWKS_URL" to "http://keycloak:8080/certs")).oidcJwksUrl,
+        )
     }
 
     @Test
-    fun `refuses to start without a database or with a weak secret`() {
+    fun `refuses to start without a database or a sign-in service`() {
         assertThrows(IllegalStateException::class.java) { ServerConfig.fromEnvironment(env - "DATABASE_URL") }
-        assertThrows(IllegalArgumentException::class.java) { ServerConfig.fromEnvironment(env + ("JWT_SECRET" to "short")) }
+        assertThrows(IllegalStateException::class.java) { ServerConfig.fromEnvironment(env - "OIDC_ISSUER") }
     }
 
     @Test
     fun `secrets are not printed`() {
-        val text = ServerConfig.fromEnvironment(env).toString()
-        assertTrue("db-password" !in text && "sss" !in text)
+        assertFalse("db-password" in ServerConfig.fromEnvironment(env).toString())
     }
 }

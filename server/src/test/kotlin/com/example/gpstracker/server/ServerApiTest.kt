@@ -1,16 +1,12 @@
 package com.example.gpstracker.server
 
-import com.example.gpstracker.domain.auth.PasswordHasher
 import com.example.gpstracker.model.api.AccountInfo
 import com.example.gpstracker.model.api.ApiError
-import com.example.gpstracker.model.api.AuthResponse
 import com.example.gpstracker.model.api.HealthResponse
-import com.example.gpstracker.model.api.SignInRequest
-import com.example.gpstracker.model.api.SignUpRequest
+import com.example.gpstracker.server.accounts.Account
 import com.example.gpstracker.server.accounts.InMemoryAccountRepository
-import com.example.gpstracker.server.auth.AuthService
-import com.example.gpstracker.server.auth.DemoAccount
-import com.example.gpstracker.server.auth.Tokens
+import com.example.gpstracker.server.auth.AccountService
+import com.example.gpstracker.server.auth.TestSignIn
 import com.example.gpstracker.server.reports.InMemoryReportStore
 import com.example.gpstracker.server.reports.ReportService
 import com.example.gpstracker.server.support.InMemorySupportRepository
@@ -24,18 +20,15 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
-import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
-import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import java.util.Date
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -44,7 +37,8 @@ import org.junit.Test
 class ServerApiTest {
     private val sink = MemorySink()
     private var databaseUp = true
-    private val tokens = Tokens(secret = "a".repeat(32), lifetimeMs = 60_000)
+    private val accounts = InMemoryAccountRepository()
+    private val ona = UUID.randomUUID().toString()
 
     @Before
     fun setUp() {
@@ -59,8 +53,8 @@ class ServerApiTest {
         application {
             driveMetrics(
                 ServerDependencies(
-                    auth = AuthService(InMemoryAccountRepository(), tokens, PasswordHasher(iterations = 2)),
-                    tokens = tokens,
+                    accounts = AccountService(accounts),
+                    signIn = TestSignIn.issuer,
                     databaseUp = { databaseUp },
                     reports = ReportService(InMemoryReportStore()),
                     trips = InMemoryTripStore(),
@@ -72,12 +66,7 @@ class ServerApiTest {
         test(createClient { install(ContentNegotiation) { json() } })
     }
 
-    private suspend fun HttpClient.postJson(path: String, body: Any): HttpResponse = post(path) {
-        contentType(ContentType.Application.Json)
-        setBody(body)
-    }
-
-    private val ona = SignUpRequest("Ona", "Ona@Example.com", "secret123")
+    private suspend fun HttpClient.me(token: String?) = get("/api/me") { token?.let { bearerAuth(it) } }
 
     @Test
     fun `health says whether the database answers`() = api { client ->
@@ -89,82 +78,64 @@ class ServerApiTest {
     }
 
     @Test
-    fun `sign up returns a token that opens the account`() = api { client ->
-        val created = client.postJson("/api/auth/sign-up", ona)
-        assertEquals(HttpStatusCode.Created, created.status)
-        val auth = created.body<AuthResponse>()
-        assertEquals("ona@example.com", auth.account.email)
-
-        val me = client.get("/api/me") { bearerAuth(auth.token) }
-        assertEquals(AccountInfo(auth.account.id, "Ona", "ona@example.com"), me.body<AccountInfo>())
+    fun `a driver's first request creates their account`() = api { client ->
+        val me = client.me(TestSignIn.token(ona, email = "Ona@Example.com", name = "Ona"))
+        assertEquals(HttpStatusCode.OK, me.status)
+        assertEquals(AccountInfo(ona, "Ona", "ona@example.com"), me.body<AccountInfo>())
+        // the same driver again: the same account, with the name as changed in the sign-in service
+        assertEquals("Ona P.", client.me(TestSignIn.token(ona, name = "Ona P.")).body<AccountInfo>().name)
     }
 
     @Test
-    fun `an email can be registered only once, whatever its case`() = api { client ->
-        client.postJson("/api/auth/sign-up", ona)
-        val again = client.postJson("/api/auth/sign-up", ona.copy(email = "ONA@example.com "))
-        assertEquals(HttpStatusCode.Conflict, again.status)
-        assertEquals(ApiError.EMAIL_TAKEN, again.body<ApiError>().code)
-    }
-
-    @Test
-    fun `sign in works with the right password only`() = api { client ->
-        client.postJson("/api/auth/sign-up", ona)
-        assertEquals(HttpStatusCode.OK, client.postJson("/api/auth/sign-in", SignInRequest("ona@example.com", "secret123")).status)
-        listOf(SignInRequest("ona@example.com", "wrong-one"), SignInRequest("nobody@example.com", "secret123")).forEach {
-            val refused = client.postJson("/api/auth/sign-in", it)
-            assertEquals(HttpStatusCode.Unauthorized, refused.status)
-            assertEquals(ApiError.INVALID_CREDENTIALS, refused.body<ApiError>().code)
-        }
-    }
-
-    @Test
-    fun `bad input is refused with a reason`() = api { client ->
-        val badInput = listOf(
-            ona.copy(name = " "),
-            ona.copy(email = "ona@"),
-            ona.copy(password = "short1"),
-            ona.copy(password = "only-letters"),
-            ona.copy(password = "12345678"),
+    fun `only tokens the sign-in service made for this server are accepted`() = api { client ->
+        val refused = listOf(
+            null,
+            "not-a-token",
+            TestSignIn.token(ona, signedWith = TestSignIn.newKeys()),
+            TestSignIn.token(ona, issuer = "http://elsewhere.test/realms/drivemetrics"),
+            TestSignIn.token(ona, audience = "another-app"),
+            TestSignIn.token(ona, expiresAt = Date(System.currentTimeMillis() - 5 * 60_000L)),
         )
-        badInput.forEach {
-            val refused = client.postJson("/api/auth/sign-up", it)
-            assertEquals(HttpStatusCode.BadRequest, refused.status)
-            assertEquals(ApiError.INVALID_INPUT, refused.body<ApiError>().code)
+        refused.forEach { token ->
+            val answer = client.me(token)
+            assertEquals("token $token", HttpStatusCode.Unauthorized, answer.status)
+            assertEquals(ApiError.UNAUTHORIZED, answer.body<ApiError>().code)
         }
-        val unreadable = client.post("/api/auth/sign-up") {
-            contentType(ContentType.Application.Json)
-            setBody("{not json")
-        }
-        assertEquals(HttpStatusCode.BadRequest, unreadable.status)
+        assertEquals(HttpStatusCode.OK, client.me(TestSignIn.token(ona)).status)
     }
 
     @Test
-    fun `the demo account is created once and can sign in`() = testApplication {
-        val auth = AuthService(InMemoryAccountRepository(), tokens, PasswordHasher(iterations = 2))
-        assertTrue(auth.addDemoAccount())
-        assertFalse(auth.addDemoAccount())
-        assertEquals("Demo Driver", auth.signIn(SignInRequest(DemoAccount.EMAIL, DemoAccount.PASSWORD)).account.name)
+    fun `an older account is linked only through a confirmed email`() = api { client ->
+        val older = Account(UUID.randomUUID(), subject = null, email = "jonas@example.com", name = "Jonas")
+        runBlocking { accounts.insert(older) }
+
+        val unconfirmed = client.me(TestSignIn.token("someone-else", email = "jonas@example.com", emailVerified = false))
+        assertEquals(HttpStatusCode.Conflict, unconfirmed.status)
+        assertEquals(ApiError.EMAIL_TAKEN, unconfirmed.body<ApiError>().code)
+
+        val confirmed = client.me(TestSignIn.token("jonas-in-sign-in", email = "jonas@example.com", name = "Jonas"))
+        assertEquals(older.id.toString(), confirmed.body<AccountInfo>().id)
+        // once linked, nobody else can take it over, confirmed or not
+        assertEquals(HttpStatusCode.Conflict, client.me(TestSignIn.token("third", email = "jonas@example.com")).status)
     }
 
     @Test
-    fun `the account needs a valid token`() = api { client ->
-        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/me").status)
-        val forged = Tokens(secret = "b".repeat(32), lifetimeMs = 60_000).issue(java.util.UUID.randomUUID()).first
-        val refused = client.get("/api/me") { bearerAuth(forged) }
-        assertEquals(HttpStatusCode.Unauthorized, refused.status)
-        assertEquals(ApiError.UNAUTHORIZED, refused.body<ApiError>().code)
+    fun `a sign-in without an email cannot create an account`() = api { client ->
+        assertEquals(HttpStatusCode.Forbidden, client.me(TestSignIn.token(ona, email = null)).status)
     }
 
     @Test
-    fun `logs never contain emails, names, passwords or tokens`() = api { client ->
-        val token = client.postJson("/api/auth/sign-up", ona).body<AuthResponse>().token
-        client.postJson("/api/auth/sign-in", SignInRequest("ona@example.com", "wrong-one"))
-        client.postJson("/api/auth/sign-up", ona)
+    fun `the old password endpoints are gone`() = api { client ->
+        listOf("/api/auth/sign-up", "/api/auth/sign-in").forEach { assertEquals(HttpStatusCode.NotFound, client.post(it).status) }
+    }
+
+    @Test
+    fun `logs never contain emails, names or tokens`() = api { client ->
+        val token = TestSignIn.token(ona, email = "ona@example.com", name = "Ona")
+        client.me(token)
+        client.me(TestSignIn.token("x", email = "ona@example.com", emailVerified = false))
         val logs = sink.records.value.joinToString("\n") { it.format() }
         assertTrue(logs.contains("account created"))
-        listOf("@", "Ona", "secret123", "wrong-one", token).forEach { assertTrue("logs contain $it", it !in logs) }
-        assertTrue("password shows in toString", "secret123" !in ona.toString())
-        assertTrue(client.get("/health").bodyAsText().isNotEmpty())
+        listOf("@", "Ona", token).forEach { assertTrue("logs contain $it", it !in logs) }
     }
 }

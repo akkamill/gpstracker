@@ -15,7 +15,7 @@ class PostgresAccountRepositoryTest {
     private val dataSource by lazy { TestPostgres.dataSource() }
     private val repo by lazy { PostgresAccountRepository(dataSource) }
 
-    private fun account(email: String) = Account(UUID.randomUUID(), email, "Ona", "hash", "salt")
+    private fun account(email: String, subject: String? = null) = Account(UUID.randomUUID(), subject, email, "Ona")
 
     @Test
     fun accountsAreStoredAndFound() = runBlocking {
@@ -31,6 +31,19 @@ class PostgresAccountRepositoryTest {
         val email = "twice-${UUID.randomUUID()}@example.com"
         assertTrue(repo.insert(account(email)))
         assertFalse(repo.insert(account(email)))
+    }
+
+    @Test
+    fun anOlderAccountIsLinkedOnceAndRenamed() = runBlocking {
+        val older = account("older-${UUID.randomUUID()}@example.com")
+        repo.insert(older)
+        val subject = UUID.randomUUID().toString()
+        repo.link(older.id, subject)
+        repo.link(older.id, "someone-else")
+        repo.rename(older.id, "Ona P.")
+        assertEquals(older.copy(subject = subject, name = "Ona P."), repo.findBySubject(subject))
+        assertNull(repo.findBySubject("someone-else"))
+        assertFalse(repo.insert(account("new-${UUID.randomUUID()}@example.com", subject = subject)))
     }
 
     @Test

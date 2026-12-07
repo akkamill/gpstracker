@@ -1,0 +1,62 @@
+{
+  "realm": "drivemetrics",
+  "displayName": "DriveMetrics",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(8) and digits(1) and notEmail",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "offlineSessionIdleTimeout": 2592000,
+  "clients": [
+    {
+      "clientId": "drivemetrics-app",
+      "name": "DriveMetrics app",
+      "description": "The Android app. A public client: it has no secret and proves itself with PKCE.",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["com.example.gpstracker:/oauth2redirect"],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "com.example.gpstracker:/oauth2redirect"
+      },
+      "protocolMappers": [
+        {
+          "name": "server audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "drivemetrics-server",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "demo@drivemetrics.app",
+      "email": "demo@drivemetrics.app",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Driver",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "demo1234", "temporary": false }],
+      "realmRoles": ["default-roles-drivemetrics"]
+    }
+  ]
+}

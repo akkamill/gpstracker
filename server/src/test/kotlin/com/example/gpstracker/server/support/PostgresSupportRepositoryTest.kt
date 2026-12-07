@@ -18,7 +18,7 @@ class PostgresSupportRepositoryTest {
 
     private suspend fun newDriver(name: String): UUID {
         val id = UUID.randomUUID()
-        PostgresAccountRepository(dataSource).insert(Account(id, "$id@example.com", name, "hash", "salt"))
+        PostgresAccountRepository(dataSource).insert(Account(id, id.toString(), "$id@example.com", name))
         return id
     }
 
