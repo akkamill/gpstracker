@@ -137,4 +137,18 @@ class DriveTrackerTest {
         assertEquals(1, finished.size)
         assertTrue(tracker.snapshot().trip!!.events.isEmpty())
     }
+
+    @Test
+    fun `reset drops the trip in progress without saving it`() {
+        drive(300, 50.0)
+        assertTrue(tracker.snapshot().trip != null)
+
+        tracker.reset()
+
+        val snapshot = tracker.snapshot()
+        assertNull(snapshot.trip)
+        assertNull(snapshot.latest)
+        assertEquals(VehicleState.Parked, snapshot.vehicleState)
+        assertTrue(finished.isEmpty())
+    }
 }

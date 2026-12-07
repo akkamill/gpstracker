@@ -156,4 +156,23 @@ class TripDetectorTest {
         assertEquals(lastSample, ended.endMs)
         assertTrue(ended.endedWithoutSignal)
     }
+
+    @Test
+    fun `reset drops the trip in progress and accepts an earlier clock`() {
+        now = 10_000_000
+        feed(120, speed = 50.0)
+        assertEquals(VehicleState.Driving, detector.state)
+
+        detector.reset()
+        assertEquals(VehicleState.Parked, detector.state)
+        assertEquals(null, detector.tripStartMs)
+
+        // the new source's clock is behind the old one; it still starts and ends a trip normally
+        now = 1_000
+        feed(120, speed = 50.0, ignition = null)
+        feed(400, speed = 0.0, ignition = null)
+        assertTrue(events.none { it is TripEvent.Ended && it.startMs >= 10_000_000 })
+        assertEquals(1, events.filterIsInstance<TripEvent.Ended>().size)
+        assertTrue(events.filterIsInstance<TripEvent.Ended>().single().startMs < 10_000)
+    }
 }
