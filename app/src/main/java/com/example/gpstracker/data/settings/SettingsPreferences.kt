@@ -22,6 +22,7 @@ object SettingsPreferences {
     private val consumption = stringPreferencesKey("vehicle_consumption_l100")
     private val fuelPrice = stringPreferencesKey("vehicle_fuel_price")
     private val monthlyKm = stringPreferencesKey("vehicle_monthly_km")
+    private val carSource = stringPreferencesKey("car_source")
 
     fun read(prefs: Preferences, defaults: SettingsUiState = SettingsUiState()): SettingsUiState = defaults.copy(
         speedTolerance = prefs[speedTolerance] ?: defaults.speedTolerance,
@@ -35,6 +36,7 @@ object SettingsPreferences {
             fuelPricePerL = prefs[fuelPrice] ?: defaults.vehicle.fuelPricePerL,
             monthlyKm = prefs[monthlyKm] ?: defaults.vehicle.monthlyKm,
         ),
+        carSource = prefs[carSource].toEnum(defaults.carSource),
     )
 
     fun write(prefs: MutablePreferences, settings: SettingsUiState) {
@@ -47,6 +49,7 @@ object SettingsPreferences {
         prefs[consumption] = settings.vehicle.consumptionL100
         prefs[fuelPrice] = settings.vehicle.fuelPricePerL
         prefs[monthlyKm] = settings.vehicle.monthlyKm
+        prefs[carSource] = settings.carSource.name
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =

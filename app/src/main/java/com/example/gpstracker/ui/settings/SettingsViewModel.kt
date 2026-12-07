@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.gpstracker.data.auth.AuthRepository
 import com.example.gpstracker.data.settings.SettingsRepository
 import com.example.gpstracker.data.telematics.DemoControls
+import com.example.gpstracker.ui.model.CarSource
 import com.example.gpstracker.ui.model.SessionState
 import com.example.gpstracker.ui.model.SettingsUiState
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,6 +37,8 @@ class SettingsViewModel(
     fun onEmergencyContactChange(value: String) = store.update { it.copy(emergencyContactName = value) }
 
     fun onEmergencyPhoneChange(value: String) = store.update { it.copy(emergencyContactPhone = value.take(MAX_PHONE_LENGTH)) }
+
+    fun onCarSourceChange(value: CarSource) = store.update { it.copy(carSource = value) }
 
     fun signOut() = auth.signOut()
 

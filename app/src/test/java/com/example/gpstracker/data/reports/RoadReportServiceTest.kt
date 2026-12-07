@@ -102,7 +102,7 @@ class RoadReportServiceTest {
         val demo = CommunityReports.demo(start)
         val reports = RoadReportService(InMemoryReportRepository(demo, clock = { start }), clock = { testScheduler.currentTime })
         val drive = TelemetryDriveRepository(
-            source = SimulatedTelemetrySource(SimulatedCar(startMs = start)),
+            sources = MutableStateFlow(SimulatedTelemetrySource(SimulatedCar(startMs = start))),
             tracker = DriveTracker(map = SimulatorMapLookup()),
             settings = MutableStateFlow(SettingsUiState()),
             clock = { testScheduler.currentTime },

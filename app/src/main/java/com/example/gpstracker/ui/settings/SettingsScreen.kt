@@ -54,6 +54,7 @@ import com.example.gpstracker.data.settings.PhoneNumbers
 import com.example.gpstracker.ui.auth.components.PrimaryButton
 import com.example.gpstracker.ui.auth.initialsOf
 import com.example.gpstracker.ui.components.InfoBottomSheet
+import com.example.gpstracker.ui.model.CarSource
 import com.example.gpstracker.ui.model.FuelType
 import com.example.gpstracker.ui.model.SettingsUiState
 import com.example.gpstracker.ui.model.VehicleProfileUi
@@ -61,6 +62,10 @@ import com.example.gpstracker.ui.theme.DriveColors
 import com.example.gpstracker.ui.theme.DriveMetricsTheme
 
 private val TOLERANCE_OPTIONS = listOf(0, 5, 10)
+private val CAR_SOURCES = listOf(
+    CarSource.DemoCar to R.string.settings_car_source_demo,
+    CarSource.Phone to R.string.settings_car_source_phone,
+)
 
 /**
  * Settings, pushed from the account avatar. Stateless apart from the sign-out
@@ -86,6 +91,9 @@ fun SettingsScreen(
     onAllowAlerts: () -> Unit = {},
     showDebugTools: Boolean = false,
     onSkipToNextDrive: () -> Unit = {},
+    onCarSourceChange: (CarSource) -> Unit = {},
+    locationAllowed: Boolean = true,
+    onAllowLocation: () -> Unit = {},
 ) {
     var confirmSignOut by remember { mutableStateOf(false) }
     var showEstimates by remember { mutableStateOf(false) }
@@ -115,7 +123,7 @@ fun SettingsScreen(
         ) {
             AccountSection(state, onSignOutClick = { confirmSignOut = true }, onCreateAccount = onCreateAccount)
             VehicleSection(state.vehicle, onEditVehicle)
-            CarDataSection(state)
+            CarDataSection(state, onCarSourceChange, locationAllowed, onAllowLocation)
             ScoringSection(state, onToleranceChange)
             TripsSection(state, onTripEndAfterChange)
             SafetySection(
@@ -280,24 +288,40 @@ private fun VehicleSection(vehicle: VehicleProfileUi, onEditVehicle: () -> Unit)
     }
 }
 
-/**
- * Where the car's data comes from. Read-only: the demo car is the only source for now; a real
- * tracker would be connected through the server.
- */
+/** Where the car's data comes from: the simulated demo car, or this phone's GPS and sensors. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CarDataSection(state: SettingsUiState) {
+private fun CarDataSection(
+    state: SettingsUiState,
+    onCarSourceChange: (CarSource) -> Unit,
+    locationAllowed: Boolean,
+    onAllowLocation: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(R.string.settings_section_car_data)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            CAR_SOURCES.forEachIndexed { index, (source, label) ->
+                SegmentedButton(
+                    selected = state.carSource == source,
+                    onClick = { onCarSourceChange(source) },
+                    shape = SegmentedButtonDefaults.itemShape(index, CAR_SOURCES.size),
+                ) { Text(stringResource(label)) }
+            }
+        }
+        val phone = state.carSource == CarSource.Phone
         Text(
-            stringResource(R.string.settings_car_source),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Text(
-            stringResource(R.string.settings_car_source_hint),
+            stringResource(if (phone) R.string.settings_car_source_phone_hint else R.string.settings_car_source_demo_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (phone && !locationAllowed) {
+            Text(
+                stringResource(R.string.settings_location_permission),
+                style = MaterialTheme.typography.bodyMedium,
+                color = DriveColors.warning,
+            )
+            Button(onClick = onAllowLocation) { Text(stringResource(R.string.settings_location_permission_action)) }
+        }
         if (state.serverAddress.isNotBlank()) {
             Text(
                 stringResource(R.string.settings_server_address, state.serverAddress),

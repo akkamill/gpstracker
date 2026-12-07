@@ -14,6 +14,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gpstracker.data.emergency.PhoneEmergencyNotifier
+import com.example.gpstracker.data.telematics.PhonePermissions
+import com.example.gpstracker.ui.model.CarSource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -33,9 +35,14 @@ fun SettingsRoute(
     }
     var allowed by remember { mutableStateOf(alertsAllowed()) }
     val askForAlerts = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { allowed = alertsAllowed() }
+    var locationAllowed by remember { mutableStateOf(PhonePermissions.locationAllowed(context)) }
+    val askForLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        locationAllowed = PhonePermissions.locationAllowed(context)
+    }
     // the driver may change it in the system settings and come back
     LifecycleResumeEffect(Unit) {
         allowed = alertsAllowed()
+        locationAllowed = PhonePermissions.locationAllowed(context)
         onPauseOrDispose {}
     }
     val isDebuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -60,5 +67,12 @@ fun SettingsRoute(
         onAllowAlerts = { askForAlerts.launch(PhoneEmergencyNotifier.PERMISSIONS) },
         showDebugTools = isDebuggable,
         onSkipToNextDrive = viewModel::skipToNextDrive,
+        onCarSourceChange = { source ->
+            viewModel.onCarSourceChange(source)
+            // asked straight away, so choosing "This phone" is one step
+            if (source == CarSource.Phone && !locationAllowed) askForLocation.launch(PhonePermissions.REQUEST)
+        },
+        locationAllowed = locationAllowed,
+        onAllowLocation = { askForLocation.launch(PhonePermissions.REQUEST) },
     )
 }
