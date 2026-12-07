@@ -26,7 +26,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * Starting in the right graph is decided by the caller from the session.
  */
 @Composable
-fun DriveMetricsNavHost(
+fun DrivoNavHost(
     navController: NavHostController,
     startGraph: Any,
     onTriggerTestCrash: () -> Unit,

@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.ui.auth.components.PrimaryButton
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /** The support chat. Stateless: everything comes from [state]. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -239,7 +239,7 @@ private const val DISABLED_ALPHA = 0.38f
 @Preview(showBackground = true)
 @Composable
 private fun SupportChatPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         SupportChatScreen(
             state = SupportChatUiState(
                 status = SupportStatus.TeamOnline,
@@ -267,7 +267,7 @@ private fun SupportChatPreview() {
 @Preview(showBackground = true)
 @Composable
 private fun SupportChatSignedOutPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         SupportChatScreen(SupportChatUiState(status = SupportStatus.SignedOut), {}, {}, {}, {}, {})
     }
 }

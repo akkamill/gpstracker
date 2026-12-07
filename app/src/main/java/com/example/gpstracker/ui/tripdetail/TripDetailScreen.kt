@@ -43,7 +43,7 @@ import com.example.gpstracker.ui.components.StatTile
 import com.example.gpstracker.ui.model.ScoreBand
 import com.example.gpstracker.ui.model.TripDetailUi
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /** Trip review: score, stats, route with markers, deductions and tips. Stateless. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -231,7 +231,7 @@ private const val BG = 0xFF0F1417
 @Preview(name = "With events", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=1200dp")
 @Composable
 private fun TripDetailEventsPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TripDetailScreen(FakeData.tripWithEvents, selectedEventId = "e2", onEventClick = {}, onSetFuelPrice = {}, onBack = {})
     }
 }
@@ -239,7 +239,7 @@ private fun TripDetailEventsPreview() {
 @Preview(name = "Perfect trip", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun TripDetailPerfectPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TripDetailScreen(FakeData.perfectTrip, selectedEventId = null, onEventClick = {}, onSetFuelPrice = {}, onBack = {})
     }
 }
@@ -247,7 +247,7 @@ private fun TripDetailPerfectPreview() {
 @Preview(name = "Fuel price not set", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=1200dp")
 @Composable
 private fun TripDetailNoPricePreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TripDetailScreen(
             state = FakeData.tripWithEvents.copy(fuel = FakeData.tripWithEvents.fuel.copy(wastedCostLabel = null)),
             selectedEventId = null,

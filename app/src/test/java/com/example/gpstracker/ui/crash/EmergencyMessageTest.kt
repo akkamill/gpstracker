@@ -15,7 +15,7 @@ class EmergencyMessageTest {
     @Test
     fun `the text says when and where`() {
         assertEquals(
-            "I may have been in a car crash at $time. My last known position: 54.90123, 23.93456. Sent with DriveMetrics.",
+            "I may have been in a car crash at $time. My last known position: 54.90123, 23.93456. Sent with Drivo.",
             EmergencyMessage.build(GeoPointUi(54.901234, 23.934561), at),
         )
     }

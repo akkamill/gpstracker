@@ -32,7 +32,7 @@ import com.example.gpstracker.R
 import com.example.gpstracker.data.fake.FakeData
 import com.example.gpstracker.ui.model.DrivingEventUi
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import kotlinx.coroutines.delay
 
 private const val SLIDE_MS = 250
@@ -101,5 +101,5 @@ private fun EventBannerContent(event: DrivingEventUi) {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun EventBannerPreview() {
-    DriveMetricsTheme { EventBanner(FakeData.events.first()) }
+    DrivoTheme { EventBanner(FakeData.events.first()) }
 }

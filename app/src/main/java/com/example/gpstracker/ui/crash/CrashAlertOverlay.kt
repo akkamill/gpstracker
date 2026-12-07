@@ -42,7 +42,7 @@ import com.example.gpstracker.R
 import com.example.gpstracker.data.fake.PreviewStates
 import com.example.gpstracker.ui.model.AlertOutcome
 import com.example.gpstracker.ui.model.CrashAlertUiState
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.LineWhite
 import com.example.gpstracker.ui.theme.SignRed
 import com.example.gpstracker.ui.theme.speedValue
@@ -229,13 +229,13 @@ private fun SentContent(
 @Preview(name = "Counting", showBackground = true, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun CrashCountingPreview() {
-    DriveMetricsTheme { CrashAlertOverlay(PreviewStates.crashCounting, onImOk = {}, onSendNow = {}, contactName = "Mom") }
+    DrivoTheme { CrashAlertOverlay(PreviewStates.crashCounting, onImOk = {}, onSendNow = {}, contactName = "Mom") }
 }
 
 @Preview(name = "Sent", showBackground = true, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun CrashSentPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         CrashAlertOverlay(PreviewStates.crashSent, onImOk = {}, onSendNow = {}, contactName = "Mom", contactPhone = "+37060012345")
     }
 }

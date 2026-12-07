@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /** Centered icon, title and message with an optional action. */
 @Composable
@@ -57,7 +57,7 @@ fun EmptyState(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun EmptyStatePreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         EmptyState(
             icon = Icons.Rounded.Route,
             title = "No trips yet",

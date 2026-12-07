@@ -35,7 +35,7 @@ import com.example.gpstracker.ui.components.ScoreBadgeSize
 import com.example.gpstracker.ui.components.SpeedLimitSign
 import com.example.gpstracker.ui.model.DriveUiState
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.speedValue
 
 /** Live map with status chips, a recenter button and a summary card. Stateless. */
@@ -147,23 +147,23 @@ private const val BG = 0xFF0F1417
 @Preview(name = "Active trip, 3 events", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun MapActivePreview() {
-    DriveMetricsTheme { MapScreen(PreviewStates.driveOverLimit, onRecenter = {}) }
+    DrivoTheme { MapScreen(PreviewStates.driveOverLimit, onRecenter = {}) }
 }
 
 @Preview(name = "With road reports", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun MapReportsPreview() {
-    DriveMetricsTheme { MapScreen(PreviewStates.driveReportAhead, onRecenter = {}) }
+    DrivoTheme { MapScreen(PreviewStates.driveReportAhead, onRecenter = {}) }
 }
 
 @Preview(name = "Empty", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun MapEmptyPreview() {
-    DriveMetricsTheme { MapScreen(PreviewStates.driveFirstUse, onRecenter = {}) }
+    DrivoTheme { MapScreen(PreviewStates.driveFirstUse, onRecenter = {}) }
 }
 
 @Preview(name = "Parked, last trip dimmed", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun MapParkedPreview() {
-    DriveMetricsTheme { MapScreen(PreviewStates.driveParked, onRecenter = {}) }
+    DrivoTheme { MapScreen(PreviewStates.driveParked, onRecenter = {}) }
 }

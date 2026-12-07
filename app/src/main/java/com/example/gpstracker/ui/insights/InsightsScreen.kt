@@ -42,7 +42,7 @@ import com.example.gpstracker.ui.components.charts.TrendLineChart
 import com.example.gpstracker.ui.model.InsightsPeriod
 import com.example.gpstracker.ui.model.InsightsUiState
 import com.example.gpstracker.ui.theme.Concrete
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 
 /**
@@ -194,7 +194,7 @@ private const val PHONE = "spec:width=411dp,height=1500dp"
 
 @Composable
 private fun PreviewScreen(state: InsightsUiState, isGuest: Boolean = false) {
-    DriveMetricsTheme {
+    DrivoTheme {
         InsightsScreen(state, isGuest, {}, {}, {}, {}, {}, avatarInitials = "KA")
     }
 }

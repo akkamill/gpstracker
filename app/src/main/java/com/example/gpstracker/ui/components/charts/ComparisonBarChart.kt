@@ -35,7 +35,7 @@ import com.example.gpstracker.data.fake.PreviewStates
 import com.example.gpstracker.ui.model.ComparisonRowUi
 import com.example.gpstracker.ui.theme.Concrete
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 import java.util.Locale
 
@@ -141,5 +141,5 @@ private fun format(value: Double): String = String.format(Locale.US, "%.1f", val
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun ComparisonBarChartPreview() {
-    DriveMetricsTheme { ComparisonBarChart(PreviewStates.insightsWeekBetter.comparison) }
+    DrivoTheme { ComparisonBarChart(PreviewStates.insightsWeekBetter.comparison) }
 }

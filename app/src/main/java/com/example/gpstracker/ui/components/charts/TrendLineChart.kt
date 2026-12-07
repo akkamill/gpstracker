@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.ui.theme.Concrete
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.KerbHigh
 import com.example.gpstracker.ui.theme.LineWhite
 import com.example.gpstracker.ui.theme.NightBlue
@@ -218,7 +218,7 @@ fun rememberReducedMotion(): Boolean {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun TrendLineChartPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TrendLineChart(
             labels = listOf("W36", "W37", "W38", "W39", "W40", "W41", "W42", "W43"),
             you = listOf(68, 71, null, 74, 78, 80, 84, 86),

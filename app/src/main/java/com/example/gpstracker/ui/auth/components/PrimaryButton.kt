@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /** Full-width 56 dp button. While [loading] it shows a spinner and ignores clicks. */
 @Composable
@@ -43,7 +43,7 @@ fun PrimaryButton(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun PrimaryButtonPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         PrimaryButton(text = "Sign in", onClick = {})
     }
 }

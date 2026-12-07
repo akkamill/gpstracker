@@ -59,7 +59,7 @@ import com.example.gpstracker.ui.model.FuelType
 import com.example.gpstracker.ui.model.SettingsUiState
 import com.example.gpstracker.ui.model.VehicleProfileUi
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 private val TOLERANCE_OPTIONS = listOf(0, 5, 10)
 private val CAR_SOURCES = listOf(
@@ -528,7 +528,7 @@ private const val PHONE = "spec:width=411dp,height=1100dp"
 
 @Composable
 private fun PreviewScreen(state: SettingsUiState) {
-    DriveMetricsTheme {
+    DrivoTheme {
         SettingsScreen(
             state = state,
             onBack = {},

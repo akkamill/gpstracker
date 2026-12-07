@@ -29,11 +29,11 @@ import com.example.gpstracker.ui.crash.EmergencyActions
 import com.example.gpstracker.ui.model.SessionState
 import com.example.gpstracker.ui.navigation.AuthGraph
 import com.example.gpstracker.ui.navigation.DriveBottomBar
-import com.example.gpstracker.ui.navigation.DriveMetricsNavHost
+import com.example.gpstracker.ui.navigation.DrivoNavHost
 import com.example.gpstracker.ui.navigation.MainGraph
 import com.example.gpstracker.ui.navigation.isTopLevel
 import com.example.gpstracker.ui.navigation.navigateToTab
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -41,8 +41,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * navigation graph and the crash overlay.
  */
 @Composable
-fun DriveMetricsApp() {
-    DriveMetricsTheme {
+fun DrivoApp() {
+    DrivoTheme {
         val sessionViewModel: SessionViewModel = koinViewModel()
         val session by sessionViewModel.session.collectAsStateWithLifecycle()
 
@@ -104,7 +104,7 @@ private fun AppContent(startGraph: Any) {
                 }
             },
         ) { innerPadding ->
-            DriveMetricsNavHost(
+            DrivoNavHost(
                 navController = navController,
                 startGraph = startGraph,
                 onTriggerTestCrash = crashViewModel::trigger,

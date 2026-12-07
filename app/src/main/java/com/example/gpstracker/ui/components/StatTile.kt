@@ -17,7 +17,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.statValue
 
 /** Big value with an optional unit and a small label below. No card background. */
@@ -63,7 +63,7 @@ fun StatTileRow(modifier: Modifier = Modifier, tiles: List<@Composable (Modifier
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun StatTileRowPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         StatTileRow(
             tiles = listOf(
                 { m -> StatTile("12.4", "km", "Distance", m) },

@@ -33,7 +33,7 @@ import com.example.gpstracker.ui.auth.google.GoogleButton
 import com.example.gpstracker.ui.auth.google.OrDivider
 import com.example.gpstracker.ui.components.InfoBottomSheet
 import com.example.gpstracker.ui.components.SpeedLimitSign
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /**
  * First screen when signed out: the app mark, a one-line promise and the ways in: the app's own
@@ -108,25 +108,25 @@ private const val PHONE = "spec:width=411dp,height=891dp"
 @Preview(showBackground = true, backgroundColor = BG, device = PHONE)
 @Composable
 private fun WelcomePreview() {
-    DriveMetricsTheme { WelcomeScreen(onCreateAccount = {}, onSignIn = {}, onGoogle = {}, onTryDemo = {}) }
+    DrivoTheme { WelcomeScreen(onCreateAccount = {}, onSignIn = {}, onGoogle = {}, onTryDemo = {}) }
 }
 
 @Preview(name = "Signing in", showBackground = true, backgroundColor = BG, device = PHONE)
 @Composable
 private fun WelcomeSigningInPreview() {
-    DriveMetricsTheme { WelcomeScreen(onCreateAccount = {}, onSignIn = {}, onGoogle = {}, onTryDemo = {}, signingIn = true) }
+    DrivoTheme { WelcomeScreen(onCreateAccount = {}, onSignIn = {}, onGoogle = {}, onTryDemo = {}, signingIn = true) }
 }
 
 @Preview(name = "Server unreachable", showBackground = true, backgroundColor = BG, device = PHONE)
 @Composable
 private fun WelcomeErrorPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         WelcomeScreen(
             onCreateAccount = {},
             onSignIn = {},
             onGoogle = {},
             onTryDemo = {},
-            error = "Can't reach the DriveMetrics server. Check your connection and try again.",
+            error = "Can't reach the Drivo server. Check your connection and try again.",
         )
     }
 }

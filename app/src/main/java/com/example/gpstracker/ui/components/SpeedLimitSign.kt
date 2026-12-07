@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.ui.theme.BarlowCondensed
 import com.example.gpstracker.ui.theme.Concrete
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.SignRed
 
 private const val RING_FRACTION = 0.12f
@@ -70,7 +70,7 @@ fun SpeedLimitSign(limitKmh: Int?, modifier: Modifier = Modifier, size: Dp = 64.
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun SpeedLimitSignPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         Box(Modifier.size(width = 200.dp, height = 80.dp)) {
             SpeedLimitSign(limitKmh = 50)
         }
@@ -80,5 +80,5 @@ private fun SpeedLimitSignPreview() {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun SpeedLimitSignUnknownPreview() {
-    DriveMetricsTheme { SpeedLimitSign(limitKmh = null) }
+    DrivoTheme { SpeedLimitSign(limitKmh = null) }
 }

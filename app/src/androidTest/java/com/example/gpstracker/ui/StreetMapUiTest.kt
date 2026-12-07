@@ -9,7 +9,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import com.example.gpstracker.data.fake.FakeData
 import com.example.gpstracker.ui.components.LocalStreetMap
 import com.example.gpstracker.ui.components.RouteMap
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import org.junit.Rule
 import org.junit.Test
 
@@ -21,7 +21,7 @@ class StreetMapUiTest {
     @Test
     fun theStreetMapShowsWithTheRouteAndEvents() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 CompositionLocalProvider(LocalStreetMap provides true) {
                     RouteMap(
                         route = FakeData.route,

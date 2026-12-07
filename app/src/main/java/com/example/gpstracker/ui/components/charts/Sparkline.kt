@@ -14,7 +14,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gpstracker.ui.components.color
 import com.example.gpstracker.ui.model.scoreBandOf
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 
 private const val MAX_SCORE = 100f
@@ -42,5 +42,5 @@ fun Sparkline(values: List<Int>, modifier: Modifier = Modifier) {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun SparklinePreview() {
-    DriveMetricsTheme { Sparkline(values = listOf(41, 58, 63, 74, 89, 91, 100)) }
+    DrivoTheme { Sparkline(values = listOf(41, 58, 63, 74, 89, 91, 100)) }
 }

@@ -30,7 +30,7 @@ import com.example.gpstracker.R
 import com.example.gpstracker.data.fake.PreviewStates
 import com.example.gpstracker.ui.model.FuelEstimateUi
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import java.util.Locale
 
 /**
@@ -153,7 +153,7 @@ private fun twoDecimals(value: Double) = String.format(Locale.US, "%.2f", value)
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun FuelCardPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         val state = PreviewStates.insightsWeekBetter
         FuelCard(state.fuel, state.savedVsPreviousLabel, state.projectedYearlySavingLabel, onSetPrice = {})
     }
@@ -162,7 +162,7 @@ private fun FuelCardPreview() {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun FuelCardNoPricePreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         FuelCard(PreviewStates.insightsNoPrice.fuel, null, null, onSetPrice = {})
     }
 }

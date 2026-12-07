@@ -36,7 +36,7 @@ import com.example.gpstracker.ui.auth.google.GoogleButton
 import com.example.gpstracker.ui.auth.google.OrDivider
 import com.example.gpstracker.ui.components.InfoBottomSheet
 import com.example.gpstracker.ui.model.SignUpUiState
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /**
  * Create-account form with validation messages, privacy consent and a loading state. The server
@@ -166,7 +166,7 @@ private const val PHONE = "spec:width=411dp,height=1000dp"
 
 @Composable
 private fun Preview(state: SignUpUiState) {
-    DriveMetricsTheme { SignUpScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
+    DrivoTheme { SignUpScreen(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview(name = "Empty", showBackground = true, backgroundColor = BG, device = PHONE)

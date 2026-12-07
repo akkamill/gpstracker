@@ -1,6 +1,6 @@
 {
   "realm": "drivemetrics",
-  "displayName": "DriveMetrics",
+  "displayName": "Drivo",
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,
@@ -17,7 +17,7 @@
   "clients": [
     {
       "clientId": "drivemetrics-app",
-      "name": "DriveMetrics app",
+      "name": "Drivo app",
       "description": "The Android app. A public client: it has no secret. Its own sign-in form uses the password grant; Google sign-in uses the code flow with PKCE.",
       "enabled": true,
       "publicClient": true,

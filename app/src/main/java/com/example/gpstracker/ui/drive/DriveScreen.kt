@@ -61,7 +61,7 @@ import com.example.gpstracker.ui.model.ConnectionStatus
 import com.example.gpstracker.ui.model.DriveUiState
 import com.example.gpstracker.ui.model.GpsStatus
 import com.example.gpstracker.ui.model.ReportKind
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -341,7 +341,7 @@ private fun distanceValue(state: DriveUiState): String = String.format(Locale.US
 
 @Composable
 private fun PreviewScreen(state: DriveUiState) {
-    DriveMetricsTheme {
+    DrivoTheme {
         Box(Modifier.fillMaxSize()) {
             DriveScreen(state, onOpenTrip = {}, onOpenSettings = {})
         }

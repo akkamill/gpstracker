@@ -15,7 +15,7 @@ import com.example.gpstracker.ui.support.ChatBubbleUi
 import com.example.gpstracker.ui.support.SupportChatScreen
 import com.example.gpstracker.ui.support.SupportChatUiState
 import com.example.gpstracker.ui.support.SupportStatus
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -27,7 +27,7 @@ class SupportChatUiTest {
     @Test
     fun messagesShowWhoWroteThemAndWhetherTheyAreStillSending() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SupportChatScreen(
                     state = SupportChatUiState(
                         status = SupportStatus.TeamOnline,
@@ -56,7 +56,7 @@ class SupportChatUiTest {
         var sent = 0
         rule.setContent {
             var state by mutableStateOf(SupportChatUiState(status = SupportStatus.TeamAway))
-            DriveMetricsTheme {
+            DrivoTheme {
                 SupportChatScreen(
                     state = state,
                     onBack = {},
@@ -78,7 +78,7 @@ class SupportChatUiTest {
     fun demoModeAsksForAnAccount() {
         var createClicked = false
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SupportChatScreen(
                     state = SupportChatUiState(status = SupportStatus.SignedOut),
                     onBack = {},

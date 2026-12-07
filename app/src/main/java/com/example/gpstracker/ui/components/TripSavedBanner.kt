@@ -34,7 +34,7 @@ import com.example.gpstracker.R
 import com.example.gpstracker.data.fake.FakeData
 import com.example.gpstracker.ui.model.TripSummaryUi
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import java.util.Locale
 import kotlinx.coroutines.delay
 
@@ -105,5 +105,5 @@ private fun SavedContent(trip: TripSummaryUi, onView: (String) -> Unit) {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun TripSavedBannerPreview() {
-    DriveMetricsTheme { TripSavedBanner(FakeData.trips[1], onView = {}) }
+    DrivoTheme { TripSavedBanner(FakeData.trips[1], onView = {}) }
 }

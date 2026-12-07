@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 class DatabaseTest {
     private val db = Room.inMemoryDatabaseBuilder(
         InstrumentationRegistry.getInstrumentation().targetContext,
-        DriveMetricsDatabase::class.java,
+        DrivoDatabase::class.java,
     ).build()
 
     @After

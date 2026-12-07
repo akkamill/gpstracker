@@ -1,4 +1,4 @@
-# DriveMetrics – UI Specification (v2, UI-first)
+# Drivo – UI Specification (v2, UI-first)
 
 Implementation spec for Claude Code. Project: `gpstracker`, package `com.example.gpstracker`, Kotlin + Jetpack Compose + Material 3. Android only.
 
@@ -88,7 +88,7 @@ All numbers use tabular figures (`fontFeatureSettings = "tnum"`) so digits do no
 
 ```
 MainActivity
-└── DriveMetricsApp()                 // theme + session check + NavHost
+└── DrivoApp()                 // theme + session check + NavHost
     ├── AuthGraph                     // shown when signed out
     │   ├── Welcome         (start)
     │   ├── SignIn
@@ -434,7 +434,7 @@ All auth screens: `Asphalt` background, content max width 480 dp centered, side 
 │                                  │
 │            [ 50 ]                │  SpeedLimitSign 96 dp – the app's mark
 │                                  │
-│          DriveMetrics            │  headlineSmall
+│          Drivo            │  headlineSmall
 │  See how you drive. Drive safer, │  bodyLarge, Concrete, centered
 │  spend less on fuel.             │
 │                                  │
@@ -813,7 +813,7 @@ Ask the teacher whether a server-side database is acceptable before picking.
 ```
 app/src/main/java/com/example/gpstracker/
 ├── MainActivity.kt
-├── DriveMetricsApp.kt
+├── DrivoApp.kt
 ├── AppContainer.kt
 ├── data/
 │   ├── fake/           FakeData.kt, FakeDriveSimulator.kt, FakeAuthRepository.kt, PreviewStates.kt
@@ -821,7 +821,7 @@ app/src/main/java/com/example/gpstracker/
 └── ui/
     ├── theme/          Color.kt, Type.kt, Shape.kt, Theme.kt
     ├── model/          UiModels.kt, AuthModels.kt, InsightsModels.kt
-    ├── navigation/     Routes.kt, DriveMetricsNavHost.kt, AuthGraph.kt, MainGraph.kt, BottomBar.kt
+    ├── navigation/     Routes.kt, DrivoNavHost.kt, AuthGraph.kt, MainGraph.kt, BottomBar.kt
     ├── components/     SpeedGauge.kt, SpeedLimitSign.kt, ScoreBadge.kt, StatusChips.kt,
     │                   StatusBanner.kt, EventBanner.kt, StatTile.kt, EventRow.kt,
     │                   RouteMap.kt, EmptyState.kt, TripStatusBar.kt, TripSavedBanner.kt,

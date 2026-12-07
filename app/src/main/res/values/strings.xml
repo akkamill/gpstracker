@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DriveMetrics</string>
+    <string name="app_name">Drivo</string>
 
 
     <!-- Speed limit sign and gauge -->
@@ -107,12 +107,12 @@
     <string name="settings_car_source_phone">This phone</string>
     <string name="settings_car_source_demo_hint">A simulated car with a tracker drives the demo routes in Kaunas, so no car or GPS is needed.</string>
     <string name="settings_car_source_phone_hint">This phone\'s GPS and motion sensors record your trips. Keep it in the car, ideally in a holder. Speed limits on real roads are not known yet, so speeding is not scored.</string>
-    <string name="settings_location_permission">To record trips, DriveMetrics needs precise location. A notification shows while it records, also with the screen off.</string>
+    <string name="settings_location_permission">To record trips, Drivo needs precise location. A notification shows while it records, also with the screen off.</string>
     <string name="settings_location_permission_action">Allow location</string>
     <string name="recording_channel">Trip recording</string>
     <string name="recording_channel_description">Shown while this phone\'s GPS records your trips</string>
     <string name="recording_title">Recording trips</string>
-    <string name="recording_text">DriveMetrics uses this phone\'s GPS to record your trips.</string>
+    <string name="recording_text">Drivo uses this phone\'s GPS to record your trips.</string>
     <string name="settings_server_address">Server: %1$s</string>
     <string name="settings_section_scoring">Scoring</string>
     <string name="settings_tolerance_title">Speeding tolerance</string>
@@ -141,9 +141,9 @@
     <string name="crash_outcome_texted_called">%1$s got a text with your position, and the phone is calling them now.</string>
     <string name="crash_outcome_texted">%1$s got a text with your position. The call could not be started.</string>
     <string name="crash_outcome_called">The phone is calling %1$s. The text could not be sent.</string>
-    <string name="crash_outcome_not_allowed">DriveMetrics is not allowed to send texts or make calls. Allow it in Settings. You can still reach %1$s yourself:</string>
+    <string name="crash_outcome_not_allowed">Drivo is not allowed to send texts or make calls. Allow it in Settings. You can still reach %1$s yourself:</string>
     <string name="crash_outcome_failed">This phone could not text or call %1$s. Try it yourself:</string>
-    <string name="settings_alert_permission">To text and call by itself after a crash, DriveMetrics needs to be allowed to send texts and make calls.</string>
+    <string name="settings_alert_permission">To text and call by itself after a crash, Drivo needs to be allowed to send texts and make calls.</string>
     <string name="settings_alert_permission_action">Allow texts and calls</string>
     <string name="settings_alert_permission_granted">After 10 seconds without an answer, the contact gets a text with your position and a call.</string>
     <string name="crash_close">Close</string>
@@ -223,7 +223,7 @@
     <string name="signup_have_account">Already have an account?</string>
     <string name="signup_sign_in">Sign in</string>
     <string name="privacy_title">Privacy</string>
-    <string name="privacy_body">Your trips are kept on this phone and, once you sign in, on the DriveMetrics server, so a new phone gets them back. Your password goes straight to the DriveMetrics sign-in service and is never stored by the app or the server. With Google sign-in the app receives only your name and email. Nothing is shared with third parties.</string>
+    <string name="privacy_body">Your trips are kept on this phone and, once you sign in, on the Drivo server, so a new phone gets them back. Your password goes straight to the Drivo sign-in service and is never stored by the app or the server. With Google sign-in the app receives only your name and email. Nothing is shared with third parties.</string>
     <string name="error_first_name">Enter your first name.</string>
     <string name="error_last_name">Enter your last name.</string>
     <string name="error_email">Enter a valid email address.</string>
@@ -250,7 +250,7 @@
     <string name="settings_section_help">Help</string>
     <string name="settings_support">Chat with support</string>
     <string name="settings_support_hint">Questions about trips, scores or the app</string>
-    <string name="error_server_unreachable">Can\'t reach the DriveMetrics server. Check your connection and try again.</string>
+    <string name="error_server_unreachable">Can\'t reach the Drivo server. Check your connection and try again.</string>
     <string name="error_server">The server could not do this right now. Try again in a moment.</string>
     <string name="error_consumption">Enter a value between 2.0 and 25.0.</string>
     <string name="error_price">Enter a price above 0.</string>

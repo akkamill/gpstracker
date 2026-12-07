@@ -42,7 +42,7 @@ import com.example.gpstracker.ui.components.charts.Sparkline
 import com.example.gpstracker.ui.model.TripSummaryUi
 import com.example.gpstracker.ui.model.TripsUiState
 import com.example.gpstracker.ui.model.scoreBandOf
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 
 /** Trip history: weekly summary card and trips grouped by date. Stateless. */
@@ -201,7 +201,7 @@ private const val BG = 0xFF0F1417
 @Preview(name = "Populated", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun TripsPopulatedPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TripsScreen(PreviewStates.tripsPopulated, isGuest = false, onTripClick = {
         }, onOpenSettings = {}, onCreateAccount = {}, onOpenDrive = {}, avatarInitials = "KA")
     }
@@ -210,7 +210,7 @@ private fun TripsPopulatedPreview() {
 @Preview(name = "Empty", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun TripsEmptyPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TripsScreen(PreviewStates.tripsEmpty, isGuest = false, onTripClick = {
         }, onOpenSettings = {}, onCreateAccount = {}, onOpenDrive = {})
     }
@@ -219,7 +219,7 @@ private fun TripsEmptyPreview() {
 @Preview(name = "Guest", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun TripsGuestPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TripsScreen(PreviewStates.tripsPopulated, isGuest = true, onTripClick = {
         }, onOpenSettings = {}, onCreateAccount = {}, onOpenDrive = {})
     }
@@ -228,7 +228,7 @@ private fun TripsGuestPreview() {
 @Preview(name = "Driving now", showBackground = true, backgroundColor = BG, device = "spec:width=411dp,height=891dp")
 @Composable
 private fun TripsDrivingNowPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         TripsScreen(
             PreviewStates.tripsDrivingNow,
             isGuest = false,

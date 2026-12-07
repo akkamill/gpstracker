@@ -33,7 +33,7 @@ private val DriveColorScheme = darkColorScheme(
  * must never flash white, so the system light mode setting is ignored.
  */
 @Composable
-fun DriveMetricsTheme(content: @Composable () -> Unit) {
+fun DrivoTheme(content: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = DriveColorScheme,
         typography = Typography,

@@ -28,7 +28,7 @@ import com.example.gpstracker.R
 import com.example.gpstracker.ui.model.ScoreBand
 import com.example.gpstracker.ui.model.scoreBandOf
 import com.example.gpstracker.ui.theme.Concrete
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.KerbHigh
 
 private const val MAX_SCORE = 100
@@ -83,7 +83,7 @@ fun ScoreBadge(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun ScoreBadgePreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         Row {
             ScoreBadge(96, scoreBandOf(96), size = ScoreBadgeSize.Small)
             ScoreBadge(74, scoreBandOf(74), size = ScoreBadgeSize.Medium)

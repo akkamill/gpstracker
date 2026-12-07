@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 
 /** One-line reminder shown to guests on Trips and Insights. */
@@ -45,5 +45,5 @@ fun GuestBanner(onCreateAccount: () -> Unit, modifier: Modifier = Modifier) {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun GuestBannerPreview() {
-    DriveMetricsTheme { GuestBanner(onCreateAccount = {}) }
+    DrivoTheme { GuestBanner(onCreateAccount = {}) }
 }

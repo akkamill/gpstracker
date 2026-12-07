@@ -25,7 +25,7 @@ import com.example.gpstracker.ui.insights.InsightsScreen
 import com.example.gpstracker.ui.model.CarSource
 import com.example.gpstracker.ui.model.CrashAlertUiState
 import com.example.gpstracker.ui.settings.SettingsScreen
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.trips.TripsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,14 +34,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class DriveMetricsUiTest {
+class DrivoUiTest {
     @get:Rule
     val rule = createComposeRule()
 
     @Test
     fun dashboardShowsOverLimitWhenSpeeding() {
         rule.setContent {
-            DriveMetricsTheme { DriveScreen(PreviewStates.driveOverLimit, {}, {}) }
+            DrivoTheme { DriveScreen(PreviewStates.driveOverLimit, {}, {}) }
         }
         rule.onNodeWithContentDescription("22 over limit", substring = true).assertIsDisplayed()
     }
@@ -49,7 +49,7 @@ class DriveMetricsUiTest {
     @Test
     fun dashboardHidesOverLimitWithinTolerance() {
         rule.setContent {
-            DriveMetricsTheme { DriveScreen(PreviewStates.driveDriving, {}, {}) }
+            DrivoTheme { DriveScreen(PreviewStates.driveDriving, {}, {}) }
         }
         rule.onNodeWithContentDescription("Speed 48 kilometers per hour, limit 50").assertIsDisplayed()
     }
@@ -57,7 +57,7 @@ class DriveMetricsUiTest {
     @Test
     fun drivingDashboardShowsTheTripStatusAndNoTripControl() {
         rule.setContent {
-            DriveMetricsTheme { DriveScreen(PreviewStates.driveDriving, {}, {}) }
+            DrivoTheme { DriveScreen(PreviewStates.driveDriving, {}, {}) }
         }
         rule.onNodeWithContentDescription("Driving. Trip started 14:05").assertIsDisplayed()
         rule.onNodeWithText("Start trip").assertDoesNotExist()
@@ -68,7 +68,7 @@ class DriveMetricsUiTest {
     fun parkedDashboardShowsTheLastTripCardAndOpensIt() {
         var opened: String? = null
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 DriveScreen(PreviewStates.driveParked, onOpenTrip = { opened = it }, onOpenSettings = {})
             }
         }
@@ -81,7 +81,7 @@ class DriveMetricsUiTest {
     @Test
     fun firstUseDashboardWaitsForTheFirstDrive() {
         rule.setContent {
-            DriveMetricsTheme { DriveScreen(PreviewStates.driveFirstUse, {}, {}) }
+            DrivoTheme { DriveScreen(PreviewStates.driveFirstUse, {}, {}) }
         }
         rule.onNodeWithText("Waiting for your first drive").assertIsDisplayed()
         rule.onNodeWithText("Trips are recorded automatically when the car moves.").assertIsDisplayed()
@@ -90,7 +90,7 @@ class DriveMetricsUiTest {
     @Test
     fun stoppedAtALightKeepsTheTripGoing() {
         rule.setContent {
-            DriveMetricsTheme { DriveScreen(PreviewStates.driveStopped, {}, {}) }
+            DrivoTheme { DriveScreen(PreviewStates.driveStopped, {}, {}) }
         }
         rule.onNodeWithContentDescription("Stopped. Trip continues when you drive on").assertIsDisplayed()
     }
@@ -99,7 +99,7 @@ class DriveMetricsUiTest {
     fun savedTripBannerOffersToViewTheTrip() {
         var viewed: String? = null
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 DriveScreen(PreviewStates.driveTripSaved, onOpenTrip = { viewed = it }, onOpenSettings = {})
             }
         }
@@ -112,7 +112,7 @@ class DriveMetricsUiTest {
     fun offlineDashboardShowsTheBannerAndOffersSettings() {
         var openedSettings = false
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 DriveScreen(PreviewStates.driveOffline, {}, onOpenSettings = { openedSettings = true })
             }
         }
@@ -125,7 +125,7 @@ class DriveMetricsUiTest {
     @Test
     fun emptyTripsExplainsThatTripsAreRecordedAutomatically() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 TripsScreen(
                     PreviewStates.tripsEmpty,
                     isGuest = false,
@@ -145,7 +145,7 @@ class DriveMetricsUiTest {
     fun tripInProgressIsTheFirstRowAndOpensTheDashboard() {
         var openedDrive = false
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 TripsScreen(
                     PreviewStates.tripsDrivingNow,
                     isGuest = false,
@@ -163,7 +163,7 @@ class DriveMetricsUiTest {
     @Test
     fun settingsOffersTheTripEndSettingAndExplainsAutomaticTrips() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SettingsScreen(
                     state = PreviewStates.settingsSignedIn,
                     onBack = {},
@@ -189,7 +189,7 @@ class DriveMetricsUiTest {
         var state by mutableStateOf(PreviewStates.settingsSignedIn)
         var askedForLocation = false
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SettingsScreen(
                     state = state,
                     onBack = {},
@@ -219,7 +219,7 @@ class DriveMetricsUiTest {
     fun crashOverlayImOkHidesIt() {
         rule.setContent {
             var state by remember { mutableStateOf(PreviewStates.crashCounting) }
-            DriveMetricsTheme {
+            DrivoTheme {
                 CrashAlertOverlay(
                     state = state,
                     onImOk = { state = CrashAlertUiState() },
@@ -237,7 +237,7 @@ class DriveMetricsUiTest {
         rule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = 1.3f)) {
-                DriveMetricsTheme { DriveScreen(PreviewStates.driveOverLimit, {}, {}) }
+                DrivoTheme { DriveScreen(PreviewStates.driveOverLimit, {}, {}) }
             }
         }
         rule.onNodeWithText("Driving score").assertIsDisplayed()
@@ -249,7 +249,7 @@ class DriveMetricsUiTest {
         var signIns = 0
         var google = 0
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 WelcomeScreen(onCreateAccount = {}, onSignIn = { signIns++ }, onGoogle = { google++ }, onTryDemo = {})
             }
         }
@@ -264,7 +264,7 @@ class DriveMetricsUiTest {
     @Test
     fun welcomeShowsWhyGoogleSignInFailedAndWaitsWhileSigningIn() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 WelcomeScreen(
                     onCreateAccount = {},
                     onSignIn = {},
@@ -283,7 +283,7 @@ class DriveMetricsUiTest {
     @Test
     fun signInShowsWrongPasswordError() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SignInScreen(PreviewStates.signInWrongPassword, {}, {}, {}, {}, {}, {}, {})
             }
         }
@@ -294,7 +294,7 @@ class DriveMetricsUiTest {
     @Test
     fun signUpShowsFieldErrors() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SignUpScreen(PreviewStates.signUpErrors, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
             }
         }
@@ -305,7 +305,7 @@ class DriveMetricsUiTest {
     @Test
     fun insightsAsksForMoreTripsWhenThereAreFewerThanThree() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 InsightsScreen(PreviewStates.insightsNotEnoughData, false, {}, {}, {}, {}, {})
             }
         }
@@ -315,7 +315,7 @@ class DriveMetricsUiTest {
     @Test
     fun insightsLabelsTheBenchmarkAsSimulated() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 InsightsScreen(PreviewStates.insightsWeekBetter, false, {}, {}, {}, {}, {})
             }
         }
