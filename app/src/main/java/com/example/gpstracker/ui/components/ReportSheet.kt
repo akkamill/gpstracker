@@ -25,7 +25,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.ui.model.ReportKind
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /**
  * The report picker: six large tiles, one tap each. Made to be used at a glance, so there
@@ -96,5 +96,5 @@ private const val COLUMNS = 2
 @Preview(showBackground = true, backgroundColor = 0xFF182025)
 @Composable
 private fun ReportSheetPreview() {
-    DriveMetricsTheme { ReportSheetContent {} }
+    DrivoTheme { ReportSheetContent {} }
 }

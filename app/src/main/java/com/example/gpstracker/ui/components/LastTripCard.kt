@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.data.fake.FakeData
 import com.example.gpstracker.ui.model.TripSummaryUi
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import java.util.Locale
 
 /** The most recent trip, shown on the dashboard while the car is parked. Opens the trip detail. */
@@ -68,5 +68,5 @@ fun LastTripCard(trip: TripSummaryUi, onClick: () -> Unit, modifier: Modifier = 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun LastTripCardPreview() {
-    DriveMetricsTheme { LastTripCard(FakeData.trips[1], onClick = {}) }
+    DrivoTheme { LastTripCard(FakeData.trips[1], onClick = {}) }
 }

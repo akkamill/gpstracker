@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { DriveMetricsApp() }
+        setContent { DrivoApp() }
 
         // Background trip recording follows the "Car data" setting. Android only lets it start
         // while the app is on screen, so it is checked on every return to the app, which also

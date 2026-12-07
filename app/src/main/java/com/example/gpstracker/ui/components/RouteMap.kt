@@ -36,7 +36,7 @@ import com.example.gpstracker.ui.model.DrivingEventUi
 import com.example.gpstracker.ui.model.GeoPointUi
 import com.example.gpstracker.ui.model.ReportKind
 import com.example.gpstracker.ui.model.RoadReportUi
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.KerbHigh
 import com.example.gpstracker.ui.theme.LineWhite
 import com.example.gpstracker.ui.theme.NightBlue
@@ -228,7 +228,7 @@ private class Projection(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun RouteMapPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         RouteMap(
             route = FakeData.route,
             events = FakeData.events,
@@ -242,7 +242,7 @@ private fun RouteMapPreview() {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun RouteMapEmptyPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         RouteMap(
             route = emptyList(),
             events = emptyList(),

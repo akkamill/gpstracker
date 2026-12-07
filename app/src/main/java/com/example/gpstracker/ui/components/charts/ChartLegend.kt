@@ -17,7 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.ui.theme.Concrete
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 
 /** Legend above the trend chart: solid blue line = you, dashed grey line = simulated benchmark. */
@@ -63,5 +63,5 @@ private fun LegendItem(dashed: Boolean, label: String) {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun ChartLegendPreview() {
-    DriveMetricsTheme { ChartLegend() }
+    DrivoTheme { ChartLegend() }
 }

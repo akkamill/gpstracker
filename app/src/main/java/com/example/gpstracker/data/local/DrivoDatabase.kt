@@ -19,11 +19,11 @@ import kotlinx.serialization.json.Json
  */
 @Database(
     entities = [TripEntity::class, TripEventEntity::class, RoadReportEntity::class],
-    version = DriveMetricsDatabase.VERSION,
+    version = DrivoDatabase.VERSION,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
-abstract class DriveMetricsDatabase : RoomDatabase() {
+abstract class DrivoDatabase : RoomDatabase() {
     abstract fun trips(): TripDao
 
     abstract fun reports(): ReportDao
@@ -55,8 +55,8 @@ abstract class DriveMetricsDatabase : RoomDatabase() {
         val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         @Suppress("SpreadOperator") // runs once at start, with a handful of migrations
-        fun create(context: Context): DriveMetricsDatabase =
-            Room.databaseBuilder(context, DriveMetricsDatabase::class.java, FILE_NAME)
+        fun create(context: Context): DrivoDatabase =
+            Room.databaseBuilder(context, DrivoDatabase::class.java, FILE_NAME)
                 .addMigrations(*MIGRATIONS)
                 .build()
     }

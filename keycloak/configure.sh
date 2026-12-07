@@ -21,14 +21,16 @@ client_id() { $KC get clients -r "$REALM" -q "clientId=$1" --fields id --format 
 
 # the app: its own form sends the password to the token endpoint
 app=$(client_id drivemetrics-app)
-echo '{"directAccessGrantsEnabled": true}' | $KC update "clients/$app" -r "$REALM" -f -
+# the app's name as shown by Keycloak (the realm file only applies on the very first start)
+echo '{"displayName": "Drivo"}' | $KC update "realms/$REALM" -f -
+echo '{"name": "Drivo app", "directAccessGrantsEnabled": true}' | $KC update "clients/$app" -r "$REALM" -f -
 echo "App sign-in form: on"
 
 # the server: creates users for the app's Create account form
 server_client=$(cat <<EOF
 {
   "clientId": "drivemetrics-server",
-  "name": "DriveMetrics server",
+  "name": "Drivo server",
   "description": "The project's server. Creates users for the app's own Create account form.",
   "enabled": true,
   "publicClient": false,

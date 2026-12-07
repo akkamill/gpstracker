@@ -1,10 +1,10 @@
-# DriveMetrics
+# Drivo
 
 [![CI](https://github.com/akkamill/gpstracker/actions/workflows/ci.yml/badge.svg)](https://github.com/akkamill/gpstracker/actions/workflows/ci.yml)
 
 ## About
 
-DriveMetrics is an Android app that turns a car's data into a live driving dashboard and a
+Drivo is an Android app that turns a car's data into a live driving dashboard and a
 driving score. It records trips automatically, shows where you lost points, estimates fuel and
 money wasted by harsh driving, and compares you with a simulated benchmark driver.
 
@@ -297,6 +297,11 @@ form, and creates the server's own client `drivemetrics-server`, which may creat
 secret is `SIGN_IN_CLIENT_SECRET` in `.env` (a local default otherwise). The admin console is <http://localhost:8180/admin>
 (user `admin`, password `local-admin` or `KEYCLOAK_ADMIN_PASSWORD`).
 
+The app used to be called DriveMetrics. Names that only machines use keep the old name, so
+existing setups and saved data keep working: the Keycloak realm `drivemetrics` and its clients,
+the database names, the phone's database file, the release key's alias and the demo account
+`demo@drivemetrics.app`.
+
 **Sign in with Google** (optional). In the Google Cloud console, create an OAuth client of type
 *Web application* with the redirect URI
 `http://localhost:8180/realms/drivemetrics/broker/google/endpoint`, then put its ID and secret
@@ -375,7 +380,7 @@ Requirements: Android Studio (or JDK 17 and the Android SDK) and an emulator or 
 ./gradlew installDebug
 ```
 
-Then open **DriveMetrics**. Choose **Try the demo**, or tap **Sign in** and use
+Then open **Drivo**. Choose **Try the demo**, or tap **Sign in** and use
 `demo@drivemetrics.app` / `demo1234` (this needs the server and Keycloak
 running, see above). A full demo loop takes about three minutes: the car
 parks, a trip starts by itself, the car drives and the trip ends by itself.

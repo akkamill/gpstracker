@@ -28,7 +28,7 @@ import com.example.gpstracker.ui.auth.components.PrimaryButton
 import com.example.gpstracker.ui.auth.google.GoogleButton
 import com.example.gpstracker.ui.auth.google.OrDivider
 import com.example.gpstracker.ui.model.SignInUiState
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import kotlinx.coroutines.launch
 
 /**
@@ -113,7 +113,7 @@ private const val PHONE = "spec:width=411dp,height=891dp"
 
 @Composable
 private fun Preview(state: SignInUiState) {
-    DriveMetricsTheme { SignInScreen(state, {}, {}, {}, {}, {}, {}, {}) }
+    DrivoTheme { SignInScreen(state, {}, {}, {}, {}, {}, {}, {}) }
 }
 
 @Preview(name = "Empty", showBackground = true, backgroundColor = BG, device = PHONE)

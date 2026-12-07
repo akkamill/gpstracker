@@ -9,7 +9,7 @@ import com.example.gpstracker.data.fake.PreviewStates
 import com.example.gpstracker.ui.crash.CrashAlertOverlay
 import com.example.gpstracker.ui.model.AlertOutcome
 import com.example.gpstracker.ui.settings.SettingsScreen
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -20,7 +20,7 @@ class EmergencyContactUiTest {
 
     private fun showSent(outcome: AlertOutcome, phone: String = "+37060012345", tapped: MutableList<String> = mutableListOf()) {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 CrashAlertOverlay(
                     state = PreviewStates.crashSent.copy(outcome = outcome),
                     onImOk = {},
@@ -63,7 +63,7 @@ class EmergencyContactUiTest {
     fun settingsChecksTheNumberAndAsksToAllowTextsAndCalls() {
         var asked = false
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SettingsScreen(
                     state = PreviewStates.settingsSignedIn.copy(emergencyContactPhone = "+370 600 12345"),
                     onBack = {},
@@ -87,7 +87,7 @@ class EmergencyContactUiTest {
     @Test
     fun settingsPointsOutANumberThatIsNotOne() {
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 SettingsScreen(
                     state = PreviewStates.settingsSignedIn.copy(emergencyContactPhone = "call me"),
                     onBack = {},

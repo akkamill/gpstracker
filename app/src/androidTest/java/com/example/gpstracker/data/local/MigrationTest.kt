@@ -24,12 +24,12 @@ class MigrationTest {
     private val dbName = "migration-test.db"
 
     @get:Rule
-    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), DriveMetricsDatabase::class.java)
+    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), DrivoDatabase::class.java)
 
     @Test
     fun version2To3GivesOldTripsToDemoModeAndMarksThemNotSynced() = runTest {
         helper.createDatabase(dbName, 2).use { db -> insertTrip(db) }
-        helper.runMigrationsAndValidate(dbName, 3, true, *DriveMetricsDatabase.MIGRATIONS).use { db ->
+        helper.runMigrationsAndValidate(dbName, 3, true, *DrivoDatabase.MIGRATIONS).use { db ->
             db.query("SELECT owner, synced FROM trips WHERE id = 't1'").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("guest", it.getString(0))
@@ -66,14 +66,14 @@ class MigrationTest {
             )
         }
 
-        helper.runMigrationsAndValidate(dbName, DriveMetricsDatabase.VERSION, true, *DriveMetricsDatabase.MIGRATIONS).use { db ->
+        helper.runMigrationsAndValidate(dbName, DrivoDatabase.VERSION, true, *DrivoDatabase.MIGRATIONS).use { db ->
             db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'accounts'").use { assertFalse(it.moveToFirst()) }
         }
 
         // the migrated file opens in the current app version with the trip intact
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val current = Room.databaseBuilder(context, DriveMetricsDatabase::class.java, dbName)
-            .addMigrations(*DriveMetricsDatabase.MIGRATIONS)
+        val current = Room.databaseBuilder(context, DrivoDatabase::class.java, dbName)
+            .addMigrations(*DrivoDatabase.MIGRATIONS)
             .build()
         try {
             val trip = RoomTripHistory(current.trips()).trips(TripHistory.GUEST).first().single()

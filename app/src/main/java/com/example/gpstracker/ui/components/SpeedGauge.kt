@@ -27,7 +27,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.ui.theme.Concrete
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.KerbHigh
 import com.example.gpstracker.ui.theme.LineWhite
 import com.example.gpstracker.ui.theme.NightBlue
@@ -168,23 +168,23 @@ fun SpeedGauge(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun SpeedGaugeNormalPreview() {
-    DriveMetricsTheme { SpeedGauge(speedKmh = 48, limitKmh = 50, isOverLimit = false) }
+    DrivoTheme { SpeedGauge(speedKmh = 48, limitKmh = 50, isOverLimit = false) }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun SpeedGaugeOverLimitPreview() {
-    DriveMetricsTheme { SpeedGauge(speedKmh = 72, limitKmh = 50, isOverLimit = true) }
+    DrivoTheme { SpeedGauge(speedKmh = 72, limitKmh = 50, isOverLimit = true) }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun SpeedGaugeParkedPreview() {
-    DriveMetricsTheme { SpeedGauge(speedKmh = 0, limitKmh = null, isOverLimit = false, dimmed = true) }
+    DrivoTheme { SpeedGauge(speedKmh = 0, limitKmh = null, isOverLimit = false, dimmed = true) }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun SpeedGaugeOfflinePreview() {
-    DriveMetricsTheme { SpeedGauge(speedKmh = 0, limitKmh = 50, isOverLimit = false, offline = true) }
+    DrivoTheme { SpeedGauge(speedKmh = 0, limitKmh = 50, isOverLimit = false, offline = true) }
 }

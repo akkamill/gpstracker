@@ -29,7 +29,7 @@ import com.example.gpstracker.R
 import com.example.gpstracker.data.fake.FakeData
 import com.example.gpstracker.ui.model.DrivingEventUi
 import com.example.gpstracker.ui.theme.DriveColors
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 
 /** One deduction in a list: icon, title, time and place, detail, and the penalty. */
@@ -95,7 +95,7 @@ fun EventRow(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun EventRowPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         Column {
             EventRow(FakeData.events[0], selected = true, onClick = {})
             EventRow(FakeData.events[1], selected = false, onClick = {})

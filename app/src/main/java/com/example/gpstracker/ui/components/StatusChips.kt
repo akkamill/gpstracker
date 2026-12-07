@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gpstracker.ui.model.ConnectionStatus
 import com.example.gpstracker.ui.model.GpsStatus
 import com.example.gpstracker.ui.theme.Concrete
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 private const val SPIN_MS = 1_200
 private const val FULL_TURN = 360f
@@ -116,7 +116,7 @@ private fun spinAngle(): Float {
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun StatusChipsPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ConnectionChip(ConnectionStatus.Live)
             ConnectionChip(ConnectionStatus.Reconnecting)

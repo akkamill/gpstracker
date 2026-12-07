@@ -23,7 +23,7 @@ import com.example.gpstracker.ui.auth.components.PrimaryButton
 import com.example.gpstracker.ui.model.FuelType
 import com.example.gpstracker.ui.model.VehicleErrorsUi
 import com.example.gpstracker.ui.model.VehicleProfileUi
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /**
  * Vehicle form used for fuel and cost estimates. Shown after sign up (with a skip
@@ -108,7 +108,7 @@ private const val PHONE = "spec:width=411dp,height=891dp"
 @Preview(name = "Defaults", showBackground = true, backgroundColor = BG, device = PHONE)
 @Composable
 private fun VehicleDefaultsPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         VehicleSetupScreen(PreviewStates.vehicleDefault, VehicleErrorsUi(), {}, {}, {}, {}, {}, {})
     }
 }
@@ -116,7 +116,7 @@ private fun VehicleDefaultsPreview() {
 @Preview(name = "Consumption error", showBackground = true, backgroundColor = BG, device = PHONE)
 @Composable
 private fun VehicleErrorPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         VehicleSetupScreen(PreviewStates.vehicleInvalid, PreviewStates.vehicleInvalidErrors, {}, {}, {}, {}, {}, {})
     }
 }

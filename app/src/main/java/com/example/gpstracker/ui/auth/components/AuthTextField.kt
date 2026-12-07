@@ -18,7 +18,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.gpstracker.R
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /**
  * Outlined text field with an error state that does not rely on color alone:
@@ -74,7 +74,7 @@ fun AuthTextField(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun AuthTextFieldPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         AuthTextField(value = "kamila@", onValueChange = {}, label = "Email", error = "Enter a valid email address.")
     }
 }

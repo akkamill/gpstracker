@@ -187,8 +187,8 @@ class SupportChatTest {
 
     @Test
     fun `the support page is served and logs never contain message texts or names`() = chat { client ->
-        assertTrue(client.get("/support/index.html").bodyAsText().contains("DriveMetrics Support"))
-        assertTrue(client.get("/support/").bodyAsText().contains("DriveMetrics Support"))
+        assertTrue(client.get("/support/index.html").bodyAsText().contains("Drivo Support"))
+        assertTrue(client.get("/support/").bodyAsText().contains("Drivo Support"))
 
         val driver = client.driver(ona)
         driver.next()

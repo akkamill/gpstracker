@@ -15,7 +15,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.gpstracker.R
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 /** Password field with a show/hide toggle. */
 @Composable
@@ -59,7 +59,7 @@ fun PasswordField(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun PasswordFieldPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         PasswordField(value = "demo1234", onValueChange = {}, label = "Password", visible = false, onToggleVisible = {})
     }
 }

@@ -35,7 +35,7 @@ import com.example.gpstracker.ui.model.GeoPointUi
 import com.example.gpstracker.ui.model.ReportAheadUi
 import com.example.gpstracker.ui.model.ReportKind
 import com.example.gpstracker.ui.model.RoadReportUi
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 
 private const val SLIDE_MS = 250
 
@@ -175,13 +175,13 @@ private fun BannerRow(kind: ReportKind, modifier: Modifier = Modifier, content: 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun ReportAheadPreview() {
-    DriveMetricsTheme { ReportAheadBanner(ReportAheadUi("p", ReportKind.Police, "400 m", "Savanorių pr.")) }
+    DrivoTheme { ReportAheadBanner(ReportAheadUi("p", ReportKind.Police, "400 m", "Savanorių pr.")) }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun StillTherePreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         StillTherePrompt(
             RoadReportUi("p", ReportKind.Police, GeoPointUi(54.9, 23.9), "Savanorių pr.", mine = false),
             onAnswer = { _, _ -> },

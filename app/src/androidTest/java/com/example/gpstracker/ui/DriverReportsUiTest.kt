@@ -9,7 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.gpstracker.data.fake.PreviewStates
 import com.example.gpstracker.ui.drive.DriveScreen
 import com.example.gpstracker.ui.model.ReportKind
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +24,7 @@ class DriverReportsUiTest {
     fun reportingTakesOneTapAfterOpeningThePicker() {
         var reported: ReportKind? = null
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 DriveScreen(PreviewStates.driveReportAhead, {}, {}, onReport = { reported = it })
             }
         }
@@ -37,7 +37,7 @@ class DriverReportsUiTest {
     @Test
     fun aReportAheadIsAnnouncedWithItsDistance() {
         rule.setContent {
-            DriveMetricsTheme { DriveScreen(PreviewStates.driveReportAhead, {}, {}) }
+            DrivoTheme { DriveScreen(PreviewStates.driveReportAhead, {}, {}) }
         }
         rule.onNodeWithText("Police ahead").assertIsDisplayed()
         rule.onNodeWithText("400 m, Savanorių pr.").assertIsDisplayed()
@@ -47,7 +47,7 @@ class DriverReportsUiTest {
     fun afterPassingAReportTheDriverCanSayItIsGone() {
         var answer: Pair<String, Boolean>? = null
         rule.setContent {
-            DriveMetricsTheme {
+            DrivoTheme {
                 DriveScreen(PreviewStates.driveStillThere, {}, {}, onAnswerStillThere = { id, yes -> answer = id to yes })
             }
         }
@@ -59,7 +59,7 @@ class DriverReportsUiTest {
     @Test
     fun theReportButtonWaitsForAKnownPosition() {
         rule.setContent {
-            DriveMetricsTheme { DriveScreen(PreviewStates.driveDriving, {}, {}) }
+            DrivoTheme { DriveScreen(PreviewStates.driveDriving, {}, {}) }
         }
         rule.onNodeWithContentDescription("Report something on the road").assertDoesNotExist()
     }

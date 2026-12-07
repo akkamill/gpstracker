@@ -7,7 +7,7 @@ import com.example.gpstracker.tracing.Tracing
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 
-class DriveMetricsApplication : Application() {
+class DrivoApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         // Internal tracing for developers only; users never see it. In debug builds it goes to
@@ -15,7 +15,7 @@ class DriveMetricsApplication : Application() {
         // nothing is missed.
         if (BuildConfig.DEBUG) Tracing.install(LogcatSink())
         startKoin {
-            androidContext(this@DriveMetricsApplication)
+            androidContext(this@DrivoApplication)
             modules(appModules)
         }
     }

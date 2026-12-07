@@ -13,7 +13,7 @@ import com.example.gpstracker.data.drive.DriveRepository
 import com.example.gpstracker.data.drive.TelemetryDriveRepository
 import com.example.gpstracker.data.emergency.EmergencyNotifier
 import com.example.gpstracker.data.emergency.PhoneEmergencyNotifier
-import com.example.gpstracker.data.local.DriveMetricsDatabase
+import com.example.gpstracker.data.local.DrivoDatabase
 import com.example.gpstracker.data.local.RoomTripHistory
 import com.example.gpstracker.data.remote.ApiClient
 import com.example.gpstracker.data.reports.ReportRepository
@@ -83,9 +83,9 @@ private val Context.sessionStore by preferencesDataStore(name = "session")
 
 /** Where data is kept on the phone. */
 val storageModule = module {
-    single { DriveMetricsDatabase.create(androidContext()) }
-    single { get<DriveMetricsDatabase>().trips() }
-    single { get<DriveMetricsDatabase>().reports() }
+    single { DrivoDatabase.create(androidContext()) }
+    single { get<DrivoDatabase>().trips() }
+    single { get<DrivoDatabase>().reports() }
     single { RoomTripHistory(get()) }
     single<TripHistory> { get<RoomTripHistory>() }
     single<SettingsRepository> { DataStoreSettingsRepository(androidContext().settingsStore, get(AppScope)) }

@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gpstracker.R
 import com.example.gpstracker.ui.model.VehicleState
 import com.example.gpstracker.ui.theme.Concrete
-import com.example.gpstracker.ui.theme.DriveMetricsTheme
+import com.example.gpstracker.ui.theme.DrivoTheme
 import com.example.gpstracker.ui.theme.NightBlue
 
 /**
@@ -70,7 +70,7 @@ fun TripStatusBar(
 @Preview(showBackground = true, backgroundColor = 0xFF0F1417)
 @Composable
 private fun TripStatusBarPreview() {
-    DriveMetricsTheme {
+    DrivoTheme {
         Column {
             TripStatusBar(VehicleState.Driving, "Trip started 14:05")
             TripStatusBar(VehicleState.Stopped, "Trip started 14:05")
