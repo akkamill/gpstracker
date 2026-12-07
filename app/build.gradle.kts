@@ -1,8 +1,38 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+}
+
+/**
+ * The key that signs release builds. It is never committed: locally it is read from
+ * keystore.properties in the project folder (see keystore.properties.example), on a build
+ * server from the RELEASE_* environment variables.
+ */
+class ReleaseSigning(
+    val storeFile: String?,
+    val storePassword: String?,
+    val keyAlias: String?,
+    val keyPassword: String?,
+)
+
+val releaseSigning: ReleaseSigning = run {
+    val properties = Properties()
+    providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties"))
+        .asText.orNull?.let { properties.load(it.reader()) }
+    fun value(key: String, env: String): String? {
+        val fromFile: String? = properties.getProperty(key)
+        return if (!fromFile.isNullOrBlank()) fromFile else providers.environmentVariable(env).orNull
+    }
+    ReleaseSigning(
+        storeFile = value("storeFile", "RELEASE_STORE_FILE"),
+        storePassword = value("storePassword", "RELEASE_STORE_PASSWORD"),
+        keyAlias = value("keyAlias", "RELEASE_KEY_ALIAS"),
+        keyPassword = value("keyPassword", "RELEASE_KEY_PASSWORD"),
+    )
 }
 
 android {
@@ -29,12 +59,35 @@ android {
         buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
     }
 
+    signingConfigs {
+        // Only when a key is set up; otherwise the release APK comes out unsigned (as on CI).
+        if (releaseSigning.storeFile != null) {
+            create("release") {
+                storeFile = file(releaseSigning.storeFile)
+                storePassword = releaseSigning.storePassword
+                keyAlias = releaseSigning.keyAlias
+                keyPassword = releaseSigning.keyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
             optimization {
+                // R8 shrinks and optimizes all code and removes unused resources.
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+        }
+    }
+    splits {
+        // The street map brings native code for each processor type (about 12 MB each).
+        // One APK per type keeps each download small; a phone needs arm64-v8a, an emulator x86_64.
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            isUniversalApk = false
         }
     }
     compileOptions {

@@ -48,6 +48,11 @@ jobs:
       - name: Build the app
         run: ./gradlew :app:assembleDebug
 
+      # Shrinking (R8) only runs in release builds; this catches classes it removes by mistake.
+      # Without the signing key (it is not on GitHub) the release APKs come out unsigned.
+      - name: Build the release app
+        run: ./gradlew :app:assembleRelease
+
       # The server's database tests above ran against a real PostgreSQL in Docker.
       - name: Build the server image
         run: |

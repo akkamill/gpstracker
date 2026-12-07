@@ -296,3 +296,34 @@ Requirements: Android Studio (or JDK 17 and the Android SDK) and an emulator or 
 Then open **DriveMetrics**. Choose **Try the demo**, or sign in with
 `demo@drivemetrics.app` / `demo1234`. A full demo loop takes about three minutes: the car
 parks, a trip starts by itself, the car drives and the trip ends by itself.
+
+### Release build
+
+The release build is what you give to other people: it is smaller and faster, has no debug
+logs, and is signed with the project's release key.
+
+```bash
+./gradlew assembleRelease
+```
+
+The APKs are in `app/build/outputs/apk/release/`, one per processor type, because the street
+map brings native code for each one:
+
+| File | For |
+| --- | --- |
+| `app-arm64-v8a-release.apk` | Almost every phone from the last ten years |
+| `app-armeabi-v7a-release.apk` | Older 32-bit phones |
+| `app-x86_64-release.apk` | The emulator |
+
+Install one with `adb install <file>`, or copy it to the phone and open it there.
+A phone that has the debug version must uninstall it first, because the two are signed
+with different keys.
+
+**Signing.** The release key is never committed. Copy `keystore.properties.example` to
+`keystore.properties` and fill in the path to the key file and its passwords; without it, the
+release APKs come out unsigned (as on CI) and cannot be installed. Keep the key file and its
+password backed up: an installed app only accepts updates signed with the same key.
+
+**Shrinking.** R8 removes unused code and resources and shortens names, which is why the phone
+APK is about 16 MB instead of 55 MB. The libraries bring their own rules for what must be kept;
+extra rules for our own code would go in `app/src/main/keepRules/`.
