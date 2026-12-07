@@ -1,7 +1,7 @@
 package com.example.gpstracker.data.auth
 
 import com.example.gpstracker.testing.FakeServer
-import com.example.gpstracker.testing.FakeTokenRenewal
+import com.example.gpstracker.testing.FakeTokenService
 import com.example.gpstracker.testing.tokensFor
 import com.example.gpstracker.ui.model.SessionState
 import kotlinx.coroutines.async
@@ -18,7 +18,7 @@ class RemoteAuthRepositoryTest {
     private val server = FakeServer().apply { addAccount("Demo Driver", demo) }
     private val sessions = InMemorySessionStore()
     private var now = 1_000_000L
-    private val renewal = FakeTokenRenewal(clock = { now })
+    private val renewal = FakeTokenService(clock = { now }, users = server.signInUsers.apply { put(demo, "demo1234") })
 
     /** A fresh repository on the same session file, as after an app restart. */
     private fun TestScope.open() = RemoteAuthRepository(server.api, sessions, renewal, backgroundScope, clock = { now })
@@ -41,6 +41,34 @@ class RemoteAuthRepositoryTest {
         assertEquals("token-$demo", repo.currentToken())
         assertEquals("id-1", repo.currentAccount())
         assertEquals(tokensFor(demo), saved().tokens)
+    }
+
+    @Test
+    fun `the app's own form signs in with email and password`() = runTest {
+        val repo = open()
+        assertEquals(AuthFailure.InvalidCredentials, failureOf(repo.signIn(demo, "wrong123")))
+        assertEquals(SessionState.SignedOut, repo.session.value)
+        assertTrue(repo.signIn(" $demo ", "demo1234").isSuccess)
+        assertEquals(SessionState.SignedIn("Demo Driver", demo), repo.session.value)
+        assertEquals("token-$demo", repo.currentToken())
+    }
+
+    @Test
+    fun `create account makes the account, then signs in with it`() = runTest {
+        val repo = open()
+        assertTrue(repo.signUp("Ona", "Petraite", "ona@example.com", "ona12345").isSuccess)
+        assertEquals(SessionState.SignedIn("Ona Petraite", "ona@example.com"), repo.session.value)
+        assertEquals(listOf("/api/auth/register", "/api/me"), server.calls)
+    }
+
+    @Test
+    fun `create account explains what went wrong`() = runTest {
+        val repo = open()
+        assertEquals(AuthFailure.EmailTaken, failureOf(repo.signUp("Demo", "Driver", demo, "demo12345")))
+        assertEquals(AuthFailure.WeakPassword, failureOf(repo.signUp("Ona", "P", "ona@example.com", "short")))
+        server.reachable = false
+        assertEquals(AuthFailure.ServerUnreachable, failureOf(repo.signUp("Ona", "P", "ona@example.com", "ona12345")))
+        assertEquals(SessionState.SignedOut, repo.session.value)
     }
 
     @Test

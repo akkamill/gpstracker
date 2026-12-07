@@ -28,9 +28,14 @@ import net.openid.appauth.connectivity.DefaultConnectionBuilder
 
 /**
  * Sign-in with OAuth 2.0 and OpenID Connect against the realm at [issuer] (Keycloak), using the
- * AppAuth library: the sign-in page opens in a browser tab (Custom Tab), and the code it returns
- * is exchanged for tokens with PKCE, so a stolen code is useless without this app's secret
- * one-time value. The app is a "public" client: it holds no client secret.
+ * AppAuth library. Everything happens in the background, so the driver only sees the app:
+ *
+ * - the app's own form: email and password go straight to the token endpoint (password grant)
+ * - Google: Google's page opens in a browser tab (Custom Tab); the sign-in service passes the
+ *   driver on to Google at once and returns a code, which is exchanged for tokens with PKCE, so a
+ *   stolen code is useless without this app's secret one-time value
+ *
+ * The app is a "public" client: it holds no client secret.
  *
  * A plain http address is accepted only so the sign-in service can run on this computer during
  * development; a live one is always https.
@@ -62,13 +67,31 @@ class AppAuthSignInService(
             .build(),
     )
 
-    override fun signInIntent(createAccount: Boolean): Intent {
-        val request = AuthorizationRequest.Builder(endpoints, clientId, ResponseTypeValues.CODE, redirectUri)
-            // offline_access: the sign-in lasts until signed out or unused for weeks, not just
-            // while the browser session lasts
+    override suspend fun signIn(email: String, password: String): SignInOutcome {
+        val request = TokenRequest.Builder(endpoints, clientId)
+            .setGrantType(PASSWORD_GRANT)
+            // offline_access: the sign-in lasts until signed out or unused for weeks
             .setScope(SCOPES)
-            // "login" always shows the page, so another account can be chosen after signing out
-            .setPrompt(if (createAccount) PROMPT_CREATE else PROMPT_LOGIN)
+            .setAdditionalParameters(mapOf("username" to email, "password" to password))
+            .build()
+        return when (val result = tokenRequest(request)) {
+            is TokenResult.Ok -> result.tokens(fallbackRefresh = null)?.let { SignInOutcome.SignedIn(it) }
+                ?: SignInOutcome.Failed(AuthFailure.ServerError)
+
+            is TokenResult.Error -> {
+                tracer.warn("password sign-in refused", "type" to result.error.type, "code" to result.error.code)
+                SignInOutcome.Failed(passwordFailureOf(result.error))
+            }
+        }
+    }
+
+    override fun googleSignInIntent(): Intent {
+        val request = AuthorizationRequest.Builder(endpoints, clientId, ResponseTypeValues.CODE, redirectUri)
+            .setScope(SCOPES)
+            // "login": never reuse an earlier sign-in silently, so another account can be chosen
+            .setPrompt(PROMPT_LOGIN)
+            // straight on to Google: the sign-in service's own page is skipped
+            .setAdditionalParameters(mapOf("kc_idp_hint" to GOOGLE))
             .build()
         return service.getAuthorizationRequestIntent(request)
     }
@@ -157,6 +180,21 @@ class AppAuthSignInService(
         }
     }
 
+    /**
+     * "invalid_grant" is a wrong email or password, or an account that cannot sign in yet; the
+     * service says which in its description.
+     */
+    private fun passwordFailureOf(error: AuthorizationException): AuthFailure = when {
+        error.type != AuthorizationException.TYPE_OAUTH_TOKEN_ERROR -> failureOf(error)
+
+        error.error == INVALID_GRANT && error.errorDescription?.contains(
+            "credentials",
+            ignoreCase = true,
+        ) == true -> AuthFailure.InvalidCredentials
+
+        else -> AuthFailure.SignInFailed
+    }
+
     private fun failureOf(error: AuthorizationException): AuthFailure {
         val offline = error.type == AuthorizationException.TYPE_GENERAL_ERROR &&
             error.code == AuthorizationException.GeneralErrors.NETWORK_ERROR.code
@@ -180,7 +218,11 @@ class AppAuthSignInService(
         const val REDIRECT_URI = "com.example.gpstracker:/oauth2redirect"
         private const val SCOPES = "openid profile email offline_access"
         private const val PROMPT_LOGIN = "login"
-        private const val PROMPT_CREATE = "create"
+        private const val GOOGLE = "google"
+
+        // the OAuth 2.0 password grant; AppAuth has no constant for it
+        private const val PASSWORD_GRANT = "password"
+        private const val INVALID_GRANT = "invalid_grant"
         private const val TIMEOUT_MS = 15_000
     }
 }

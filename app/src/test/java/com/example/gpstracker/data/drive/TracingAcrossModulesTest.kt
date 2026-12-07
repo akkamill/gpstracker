@@ -7,7 +7,7 @@ import com.example.gpstracker.data.telematics.SimulatorMapLookup
 import com.example.gpstracker.domain.trip.DriveTracker
 import com.example.gpstracker.simulator.vehicle.SimulatedCar
 import com.example.gpstracker.testing.FakeServer
-import com.example.gpstracker.testing.FakeTokenRenewal
+import com.example.gpstracker.testing.FakeTokenService
 import com.example.gpstracker.testing.tokensFor
 import com.example.gpstracker.tracing.MemorySink
 import com.example.gpstracker.tracing.RecordKind
@@ -89,7 +89,7 @@ class TracingAcrossModulesTest {
             addAccount("Demo Driver", "demo@drivemetrics.app")
             takenEmails += "ona@example.com"
         }
-        val auth = RemoteAuthRepository(server.api, InMemorySessionStore(), FakeTokenRenewal(), backgroundScope)
+        val auth = RemoteAuthRepository(server.api, InMemorySessionStore(), FakeTokenService(), backgroundScope)
         testScheduler.runCurrent()
         auth.completeSignIn(tokensFor("ona@example.com"))
         auth.completeSignIn(tokensFor("demo@drivemetrics.app"))

@@ -15,8 +15,8 @@ money wasted by harsh driving, and compares you with a simulated benchmark drive
 - **Trips**: history with scores, and trip details with events, fuel estimate and tips;
   kept per account and synced with the server.
 - **Insights**: your score against a simulated benchmark, and fuel and money estimates.
-- **Account**: sign in or create an account on the sign-in page (email and password, or
-  Google), or try the demo without one; vehicle settings; crash alert demo.
+- **Account**: sign in or create an account with the app's own forms, or continue with
+  Google, or try the demo without one; vehicle settings; crash alert demo.
 - **Support**: a live chat with the support team, who answer from a web page.
 
 Trips start and end by themselves from the car's data, so there is no start or end button.
@@ -55,9 +55,9 @@ A three-minute walk through the app for a presentation is in [docs/demo-script.m
 - Android location and sensor APIs (GPS, gyroscope, accelerometer), the address lookup
   (geocoder) and a foreground service, for the phone as a sensor
 - Server: Ktor, PostgreSQL, Flyway migrations, run with Docker Compose
-- Sign-in: OAuth 2.0 and OpenID Connect with Keycloak (accounts, registration, Google as a
-  second way in); AppAuth on the phone opens the sign-in page in a browser tab and uses PKCE;
-  the server accepts only tokens signed by Keycloak
+- Sign-in: OAuth 2.0 and OpenID Connect with Keycloak, working in the background behind the
+  app's own screens; AppAuth on the phone; Google through Keycloak; the server accepts only
+  tokens signed by Keycloak
 - Gradle with a version catalog
 - JUnit, coroutine test helpers, Compose UI tests, Room tests on the device and
   PostgreSQL tests in Docker (Testcontainers)
@@ -81,10 +81,10 @@ flowchart LR
         kc["Keycloak<br/>(sign-in)"] <--> pg
     end
     repo <-- "HTTP: accounts, trips, reports<br/>WebSocket: support chat" --> server
-    ui -- "sign-in page<br/>(browser tab)" --> kc
-    repo <-- "tokens" --> kc
-    server -- "public keys" --> kc
-    google["Google<br/>(optional)"] <-- "Sign in with Google" --> kc
+    repo <-- "email + password -> tokens" --> kc
+    server -- "public keys,<br/>new users" --> kc
+    ui -- "Google's page<br/>(browser tab)" --> google["Google<br/>(optional)"]
+    google <-- "Sign in with Google" --> kc
     agent["Support team's<br/>web page"] <-- "WebSocket" --> server
 ```
 
@@ -93,11 +93,17 @@ what was not sent yet goes out when the connection is back. The app and the serv
 the same classes from `:model` as JSON, and the server uses the same rules from `:domain`
 (scoring, report lifetimes), so both sides always agree.
 
-**Signing in.** Passwords never reach the app or its server. "Sign in" and "Create account"
-open Keycloak's page in a browser tab (OAuth 2.0 authorization code flow with PKCE). Keycloak
-returns the driver to the app with a one-time code, which the app exchanges for tokens: an
-access token that works for 15 minutes and is sent with every request to the server, and a
-refresh token that gets a new access token without asking again. The server checks each
+**Signing in.** The driver only sees the app's own screens; Keycloak does the work in the
+background. Each way in ends with the same two tokens: an access token that works for 15
+minutes and is sent with every request to the server, and a refresh token that gets a new
+access token without asking again. Neither the app nor the server keeps a password.
+
+| Way in | What happens |
+| --- | --- |
+| Sign in | The app sends the email and password straight to Keycloak's token endpoint (OAuth 2.0 password grant) and gets the tokens back |
+| Create account | The app sends the form to the server, which creates the user in Keycloak through its admin API (with its own client, allowed only to manage users); the app then signs in as above |
+| Continue with Google | Google's page opens in a browser tab (Keycloak's own page is skipped with `kc_idp_hint=google`); Google returns the driver through Keycloak with a one-time code, which the app exchanges for tokens with PKCE |
+ The server checks each
 access token's signature with Keycloak's public key, and that it was issued for this server
 and has not expired; a driver's first request creates their account on the server.
 
@@ -119,7 +125,7 @@ gpstracker/
 ├── telematics/             Vehicle tracker data format (AVL records), the phone's own readings, and their conversion
 ├── domain/                 Driving rules: events, score, trip detection
 ├── simulator/              A simulated car with a tracker, driving routes in Kaunas
-├── keycloak/               The sign-in realm (app client, registration, demo user) and the Google setup step
+├── keycloak/               The sign-in realm (app client, demo user) and the setup step (server client, Google)
 ├── server/                 The project's server (Ktor + PostgreSQL), packed as a Docker image
 │   └── src/main/kotlin/.../server/
 │       ├── auth/, accounts/ Checks sign-in tokens, links each driver to an account
@@ -141,7 +147,7 @@ gpstracker/
 │       │   ├── drive/      Runs the driving rules and prepares data for the screens
 │       │   ├── estimate/   Fuel estimate, benchmark, insights
 │       │   ├── reports/    Road reports: warnings ahead, saving, sharing, votes
-│       │   ├── auth/       Sign-in page (AppAuth), token renewal, saved session
+│       │   ├── auth/       Sign-in with Keycloak (AppAuth), token renewal, saved session
 │       │   └── fake/       Preview data
 │       └── ui/
 │           ├── theme/      Colors, fonts, shapes
@@ -277,28 +283,32 @@ an extra permission.) To use another server, build with
 `./gradlew installDebug -PserverUrl=https://... -PsignInUrl=https://.../realms/drivemetrics`.
 
 Sign in with the demo account `demo@drivemetrics.app` / `demo1234` (it is in Keycloak; the
-server gives it eight weeks of demo trips on its first sign-in), create an account on the
-sign-in page, or choose **Try the demo**, which works without the server.
+server gives it eight weeks of demo trips on its first sign-in), create an account in the
+app, or choose **Try the demo**, which works without the server.
 The passwords in `compose.yaml` are for local development only; to use your own, copy
 `.env.example` to `.env` and fill it in (`.env` is not committed). Tables are created and
 updated by the numbered scripts in `server/src/main/resources/db/migration` when the server starts.
 
 **Keycloak.** The realm `drivemetrics` is created from `keycloak/drivemetrics-realm.json` on the
-first start: the app's client (public, PKCE only, returns to `com.example.gpstracker:/oauth2redirect`),
-registration with the email as the user name, a password rule (8 characters with a digit) and
-the demo user. The admin console is <http://localhost:8180/admin> (user `admin`, password
-`local-admin` or `KEYCLOAK_ADMIN_PASSWORD`).
+first start: the app's client (public, no secret; returns to `com.example.gpstracker:/oauth2redirect`),
+the email as the user name, a password rule (8 characters with a digit, not the email) and the
+demo user. After every start a setup step (`keycloak/configure.sh`) allows the app's sign-in
+form, and creates the server's own client `drivemetrics-server`, which may create users; its
+secret is `SIGN_IN_CLIENT_SECRET` in `.env` (a local default otherwise). The admin console is <http://localhost:8180/admin>
+(user `admin`, password `local-admin` or `KEYCLOAK_ADMIN_PASSWORD`).
 
 **Sign in with Google** (optional). In the Google Cloud console, create an OAuth client of type
 *Web application* with the redirect URI
 `http://localhost:8180/realms/drivemetrics/broker/google/endpoint`, then put its ID and secret
 in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and run `docker compose up -d`.
-A setup step (`keycloak/configure.sh`) then adds the Google button to the sign-in page; with
-the two values empty it removes it again. The secret stays in `.env`, never in git.
+The setup step then turns Google sign-in on; with the two values empty it turns it off again.
+The name Google shows on its page ("to continue to ...") is the app name on the OAuth
+consent screen in the Google Cloud console. The secret stays in `.env`, never in git.
 
 | Endpoint | What it does |
 | --- | --- |
 | `GET /health` | Is the server up, and can it reach the database? |
+| `POST /api/auth/register` | The Create account form: creates the user in Keycloak (409 if the email is taken, 400 if Keycloak refuses the password) |
 | `GET /api/me` | The signed-in account; needs `Authorization: Bearer <token>` with a token from Keycloak |
 | `WS /api/support/chat` | A driver's support chat (WebSocket); needs the token |
 | `WS /api/support/agent?key=...` | The support team's side of every chat; needs the team's key |
@@ -366,7 +376,7 @@ Requirements: Android Studio (or JDK 17 and the Android SDK) and an emulator or 
 ```
 
 Then open **DriveMetrics**. Choose **Try the demo**, or tap **Sign in** and use
-`demo@drivemetrics.app` / `demo1234` on the sign-in page (this needs the server and Keycloak
+`demo@drivemetrics.app` / `demo1234` (this needs the server and Keycloak
 running, see above). A full demo loop takes about three minutes: the car
 parks, a trip starts by itself, the car drives and the trip ends by itself.
 

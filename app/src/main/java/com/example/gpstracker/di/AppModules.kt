@@ -41,8 +41,10 @@ import com.example.gpstracker.simulator.vehicle.CommunityReports
 import com.example.gpstracker.simulator.vehicle.SimulatedCar
 import com.example.gpstracker.tracing.Tracing
 import com.example.gpstracker.ui.auth.SessionViewModel
+import com.example.gpstracker.ui.auth.google.GoogleSignInViewModel
+import com.example.gpstracker.ui.auth.signin.SignInViewModel
+import com.example.gpstracker.ui.auth.signup.SignUpViewModel
 import com.example.gpstracker.ui.auth.vehicle.VehicleSetupViewModel
-import com.example.gpstracker.ui.auth.welcome.WelcomeViewModel
 import com.example.gpstracker.ui.crash.CrashAlertViewModel
 import com.example.gpstracker.ui.drive.DriveViewModel
 import com.example.gpstracker.ui.insights.InsightsViewModel
@@ -166,7 +168,9 @@ val dataModule = module {
 
 val viewModelModule = module {
     viewModel { SessionViewModel(get()) }
-    viewModel { WelcomeViewModel(get(), get()) }
+    viewModel { GoogleSignInViewModel(get(), get()) }
+    viewModel { SignInViewModel(androidApplication(), get()) }
+    viewModel { SignUpViewModel(androidApplication(), get()) }
     viewModel { VehicleSetupViewModel(androidApplication(), get()) }
     viewModel { DriveViewModel(get(), get()) }
     viewModel { TripsViewModel(get()) }

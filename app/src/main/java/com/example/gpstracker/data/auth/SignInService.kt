@@ -26,32 +26,38 @@ sealed interface Renewal {
     data object Unreachable : Renewal
 }
 
-/** Keeping a sign-in going and ending it, without any screen. */
-interface TokenRenewal {
+/** Calls to the sign-in service in the background, without any page or screen of its own. */
+interface TokenService {
+    /**
+     * Signs in with the email and password from the app's own form: they go straight to the
+     * sign-in service's token endpoint (OAuth 2.0 password grant), which answers with tokens.
+     */
+    suspend fun signIn(email: String, password: String): SignInOutcome
+
     suspend fun renew(refreshToken: String): Renewal
 
     /** Tells the sign-in service the sign-in is over, so the tokens stop working. Best effort. */
     suspend fun end(refreshToken: String)
 }
 
-/** How a visit to the sign-in page ended. */
+/** How a sign-in ended. */
 sealed interface SignInOutcome {
     data class SignedIn(val tokens: SignInTokens) : SignInOutcome
 
-    /** The driver closed the page. */
+    /** The driver closed Google's page. */
     data object Cancelled : SignInOutcome
 
     data class Failed(val failure: AuthFailure) : SignInOutcome
 }
 
 /**
- * Signing in on the sign-in service's own page, opened in a browser tab: the app never sees the
- * password, and "Sign in with Google" works there too.
+ * Signing in through the sign-in service: in the background with the app's own form, or with
+ * Google, whose page opens in a browser tab (the sign-in service's own page is skipped).
  */
-interface SignInService : TokenRenewal {
-    /** Opens the sign-in page, or the page for a new account when [createAccount]. */
-    fun signInIntent(createAccount: Boolean): Intent
+interface SignInService : TokenService {
+    /** Opens Google's sign-in page; the result comes back through [finish]. */
+    fun googleSignInIntent(): Intent
 
-    /** Reads what the page returned to the app ([data] is null when it returned nothing). */
+    /** Reads what Google's page returned to the app ([data] is null when it returned nothing). */
     suspend fun finish(data: Intent?): SignInOutcome
 }

@@ -3,6 +3,8 @@ package com.example.gpstracker.data.auth
 import com.example.gpstracker.data.remote.ApiClient
 import com.example.gpstracker.data.remote.ApiResult
 import com.example.gpstracker.data.support.TokenProvider
+import com.example.gpstracker.model.api.ApiError
+import com.example.gpstracker.model.api.RegisterRequest
 import com.example.gpstracker.tracing.Tracing
 import com.example.gpstracker.ui.model.SessionState
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +18,9 @@ import kotlinx.coroutines.sync.withLock
 /**
  * The signed-in driver's account on the project's server, with tokens from the sign-in service.
  *
- * After a sign-in the server is asked for the account, which it creates on the driver's first
+ * Signing in with the app's own form sends the email and password to the sign-in service in the
+ * background; creating an account goes through the server, which creates the user there. After
+ * any sign-in the server is asked for the account, which it creates on the driver's first
  * sign-in. The tokens are saved, so the app opens signed in after a restart, also without
  * network. An access token works for a few minutes; shortly before it runs out the next request
  * first gets a new one with the refresh token. When the sign-in service says the sign-in is
@@ -28,7 +32,7 @@ import kotlinx.coroutines.sync.withLock
 class RemoteAuthRepository(
     private val api: ApiClient,
     private val sessions: SessionStore,
-    private val renewal: TokenRenewal,
+    private val signInService: TokenService,
     private val scope: CoroutineScope,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : AuthRepository,
@@ -69,7 +73,11 @@ class RemoteAuthRepository(
         }
     }
 
-    private suspend fun renew(signedIn: SavedSession.SignedIn): String? = when (val result = renewal.renew(signedIn.tokens.refreshToken)) {
+    private suspend fun renew(signedIn: SavedSession.SignedIn): String? = when (
+        val result = signInService.renew(
+            signedIn.tokens.refreshToken,
+        )
+    ) {
         is Renewal.Renewed -> {
             val renewed = signedIn.copy(tokens = result.tokens)
             if (current?.accountId == signedIn.accountId) {
@@ -89,6 +97,35 @@ class RemoteAuthRepository(
         Renewal.Unreachable -> signedIn.tokens.accessToken
     }
 
+    override suspend fun signIn(email: String, password: String): Result<Unit> =
+        when (val outcome = signInService.signIn(email.trim(), password)) {
+            is SignInOutcome.SignedIn -> completeSignIn(outcome.tokens)
+            is SignInOutcome.Failed -> Result.failure(AuthException(outcome.failure))
+            SignInOutcome.Cancelled -> Result.failure(AuthException(AuthFailure.SignInFailed))
+        }
+
+    override suspend fun signUp(firstName: String, lastName: String, email: String, password: String): Result<Unit> {
+        val request = RegisterRequest(firstName.trim(), lastName.trim(), email.trim(), password)
+        return when (val result = api.register(request)) {
+            is ApiResult.Success -> {
+                tracer.info("account created")
+                signIn(email, password)
+            }
+
+            is ApiResult.Failure -> {
+                tracer.warn("account not created", "status" to result.status, "code" to result.error.code)
+                val failure = when (result.error.code) {
+                    ApiError.EMAIL_TAKEN -> AuthFailure.EmailTaken
+                    ApiError.WEAK_PASSWORD -> AuthFailure.WeakPassword
+                    else -> AuthFailure.ServerError
+                }
+                Result.failure(AuthException(failure))
+            }
+
+            ApiResult.Unreachable -> Result.failure(AuthException(AuthFailure.ServerUnreachable))
+        }
+    }
+
     override suspend fun completeSignIn(tokens: SignInTokens): Result<Unit> = when (val result = api.me(tokens.accessToken)) {
         is ApiResult.Success -> {
             val account = result.value
@@ -103,13 +140,13 @@ class RemoteAuthRepository(
 
         is ApiResult.Failure -> {
             tracer.warn("server refused the sign-in", "status" to result.status, "code" to result.error.code)
-            scope.launch { renewal.end(tokens.refreshToken) }
+            scope.launch { signInService.end(tokens.refreshToken) }
             Result.failure(AuthException(if (result.status == HTTP_CONFLICT) AuthFailure.EmailTaken else AuthFailure.ServerError))
         }
 
         ApiResult.Unreachable -> {
             tracer.warn("server unreachable")
-            scope.launch { renewal.end(tokens.refreshToken) }
+            scope.launch { signInService.end(tokens.refreshToken) }
             Result.failure(AuthException(AuthFailure.ServerUnreachable))
         }
     }
@@ -132,7 +169,7 @@ class RemoteAuthRepository(
         _session.value = state
         scope.launch {
             sessions.save(saved)
-            ended?.let { renewal.end(it.tokens.refreshToken) }
+            ended?.let { signInService.end(it.tokens.refreshToken) }
         }
     }
 

@@ -4,6 +4,8 @@ import com.example.gpstracker.data.remote.ApiClient
 import com.example.gpstracker.model.api.AccountInfo
 import com.example.gpstracker.model.api.ApiError
 import com.example.gpstracker.model.api.NewReportRequest
+import com.example.gpstracker.model.api.RegisterRequest
+import com.example.gpstracker.model.api.RegisterResponse
 import com.example.gpstracker.model.api.VoteRequest
 import com.example.gpstracker.model.reports.ReportSource
 import com.example.gpstracker.model.reports.RoadReport
@@ -39,6 +41,10 @@ class FakeServer {
 
     /** Emails of older accounts that a new sign-in may not take over (the server answers 409). */
     val takenEmails = mutableSetOf<String>()
+
+    /** The sign-in service's users (email to password), as the Create account form adds them. */
+    val signInUsers = HashMap<String, String>()
+    private val signInNames = HashMap<String, String>()
 
     val calls = mutableListOf<String>()
 
@@ -84,6 +90,8 @@ class FakeServer {
         return when {
             path == "/api/me" -> me(email)
 
+            path == "/api/auth/register" -> register(body)
+
             path == "/api/reports" && method == HttpMethod.Get -> ok(reports.values.map { it.seenBy(email) })
 
             path == "/api/reports" -> share(body, email)
@@ -105,8 +113,25 @@ class FakeServer {
         email in takenEmails -> error(HttpStatusCode.Conflict, ApiError.EMAIL_TAKEN)
 
         else -> {
-            if (email !in accounts) addAccount(email.substringBefore('@'), email)
+            if (email !in accounts) addAccount(signInNames[email] ?: email.substringBefore('@'), email)
             ok(info(email))
+        }
+    }
+
+    /** Like the real server: creates the user in the sign-in service, whose rules may refuse it. */
+    private fun MockRequestHandleScope.register(body: String): HttpResponseData {
+        val request = Json.decodeFromString<RegisterRequest>(body)
+        val email = request.email.trim().lowercase()
+        return when {
+            request.password.length < MIN_PASSWORD -> error(HttpStatusCode.BadRequest, ApiError.WEAK_PASSWORD)
+
+            email in signInUsers -> error(HttpStatusCode.Conflict, ApiError.EMAIL_TAKEN)
+
+            else -> {
+                signInUsers[email] = request.password
+                signInNames[email] = "${request.firstName} ${request.lastName}"
+                ok(RegisterResponse(email), HttpStatusCode.Created)
+            }
         }
     }
 
@@ -170,4 +195,8 @@ class FakeServer {
         respond(Json.encodeToString(value), status, headersOf(HttpHeaders.ContentType, "application/json"))
 
     private fun MockRequestHandleScope.error(status: HttpStatusCode, code: String) = ok(ApiError(code, "refused"), status)
+
+    private companion object {
+        const val MIN_PASSWORD = 8
+    }
 }

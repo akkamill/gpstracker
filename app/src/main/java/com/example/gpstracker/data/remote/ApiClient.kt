@@ -3,6 +3,8 @@ package com.example.gpstracker.data.remote
 import com.example.gpstracker.model.api.AccountInfo
 import com.example.gpstracker.model.api.ApiError
 import com.example.gpstracker.model.api.NewReportRequest
+import com.example.gpstracker.model.api.RegisterRequest
+import com.example.gpstracker.model.api.RegisterResponse
 import com.example.gpstracker.model.api.VoteRequest
 import com.example.gpstracker.model.geo.LatLon
 import com.example.gpstracker.model.reports.RoadReport
@@ -48,6 +50,11 @@ sealed interface ApiResult<out T> {
 class ApiClient(private val http: HttpClient, baseUrl: String) {
     private val tracer = Tracing.tracer("app")
     private val base = baseUrl.trimEnd('/')
+
+    /** Creates an account in the sign-in service, for the app's own Create account form. */
+    suspend fun register(request: RegisterRequest): ApiResult<RegisterResponse> = call {
+        http.post("$base/api/auth/register") { json(request) }
+    }
 
     suspend fun me(token: String): ApiResult<AccountInfo> = call {
         http.get("$base/api/me") { bearerAuth(token) }
