@@ -1,0 +1,22 @@
+# One address for the phone: sign-in pages go to Keycloak, everything else to the server.
+# The tunnel (ngrok in compose.yaml) brings the public https address here.
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	# Keycloak's admin console and admin realm stay on this computer (http://localhost:8180/admin)
+	@admin path /admin /admin/* /realms/master /realms/master/*
+	respond @admin "Not available here" 404
+
+	# Sign-in: the realm (tokens, Google sign-in) and the pages' styles
+	@keycloak path /realms/* /resources/*
+	reverse_proxy @keycloak keycloak:8080 {
+		# browsers and the app reach this address over https (the tunnel)
+		header_up X-Forwarded-Proto https
+	}
+
+	# The server: API, support chat (WebSocket), support team page, health
+	reverse_proxy server:8080
+}

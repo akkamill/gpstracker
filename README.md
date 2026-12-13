@@ -40,6 +40,7 @@ and are labelled as such.
 </p>
 
 A three-minute walk through the app for a presentation is in [docs/demo-script.md](docs/demo-script.md).
+To run it, see [Getting started](#getting-started).
 
 ## Tech stack
 
@@ -156,7 +157,9 @@ gpstracker/
 │           ├── navigation/ Routes and bottom bar
 │           └── auth, drive, map, trips, tripdetail, insights, settings, support, crash
 ├── app/schemas/            Exported database schema of every version (for migrations)
-├── compose.yaml            Starts PostgreSQL and the server in Docker on this computer
+├── compose.yaml            Starts PostgreSQL, Keycloak and the server in Docker on this computer
+├── proxy/                  One address for the server and sign-in (Caddy), for the public tunnel
+├── scripts/                start-server (.ps1 Windows, .sh macOS/Linux): runs the server at the public address
 ├── config/detekt/          Code check settings
 └── docs/                   Screenshots, demo script and font license
 ```
@@ -225,53 +228,50 @@ Limits, said plainly:
 `adb emu geo fix <longitude> <latitude> <altitude> <satellites> <speed in knots>` once a second,
 or play a GPX route in the emulator's **Extended controls → Location → Routes**.
 
-## Run the tests
+## Getting started
 
-Unit tests (no device needed):
+There are three ways to run Drivo:
 
-```bash
-./gradlew :tracing:test :model:test :telematics:test :domain:test :simulator:test :server:test :app:testDebugUnitTest
-```
+| Way | Server | App | Sign in with Google |
+| --- | --- | --- | --- |
+| [Demo only](#demo-only) | None | Emulator or phone | No (demo mode) |
+| [Locally](#run-locally) | Docker on this computer, `http://localhost` | Emulator, or a phone on a USB cable | Only with a `localhost` redirect URI |
+| [On a phone, anywhere](#run-on-a-phone-anywhere) | Docker on this computer, reached through a public `https` address | Release APK on any Android phone with internet | Yes |
 
-The server's database tests start a throwaway PostgreSQL in Docker. Without Docker running
-they are skipped; on CI they always run.
+In every case the server runs on a computer with Docker; nothing is deployed elsewhere.
 
-UI and database tests (an emulator or a phone must be connected):
+### Requirements
 
-```bash
-./gradlew connectedDebugAndroidTest
-```
+| For | What |
+| --- | --- |
+| The server | [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows, macOS or Linux), running. The server is built from the source inside Docker (`server/Dockerfile`), so no JDK is needed for it; the first build takes a few minutes |
+| Building the app | Android Studio, or JDK 17 and the Android SDK |
+| Running the app | An emulator, or an Android phone (Android 7 or newer) |
+| A public address | A free [ngrok](https://ngrok.com) account (only for [On a phone, anywhere](#run-on-a-phone-anywhere)) |
 
-## Code quality
+**Settings.** The server reads its settings from `.env` in the project folder. Copy
+`.env.example` to `.env`; empty values use the local defaults in `compose.yaml`. `.env` holds
+secrets and is not committed.
 
-The same checks run on GitHub for every push (see the CI badge above).
+### Demo only
 
-```bash
-./gradlew ktlintCheck      # code style; ./gradlew ktlintFormat fixes most of it
-./gradlew detekt           # code smells and complexity
-./gradlew koverHtmlReport  # test coverage of the pure-Kotlin modules
-./gradlew koverVerify      # fails if that coverage is below 80 %
-```
+Run the app (step 3 of [Run locally](#run-locally)) and choose **Try the demo**. Demo mode works
+without the server: eight weeks of demo trips, the car simulator, the map and reports on the phone.
 
-Reports are written to `build/reports/`. Style rules live in `.editorconfig`, code check
-rules in `config/detekt/detekt.yml`; both explain each change from the defaults.
+### Run locally
 
-## Run the server
-
-The server runs in Docker on your computer: PostgreSQL, Keycloak (sign-in) and the server.
-Requirements: Docker Desktop (running) and JDK 17.
+**1. Start the server**
 
 ```bash
-./gradlew :server:installDist      # build the server
-docker compose up --build -d       # start PostgreSQL, Keycloak and the server (Keycloak takes ~30 s)
+docker compose up --build -d       # build the server, start PostgreSQL, Keycloak and the server (Keycloak takes ~30 s)
 curl http://localhost:8080/health  # {"status":"ok","database":"up"}
 docker compose logs -f server      # follow the server's log
 docker compose down                # stop; the data stays in the "db-data" volume
 ```
 
-The app talks to the server at `http://localhost:8080` and to Keycloak at
-`http://localhost:8180`. Once per emulator start (or after plugging in a phone), connect the
-device's `localhost` to your computer:
+**2. Connect the device to it.** The app talks to the server at `http://localhost:8080` and to
+Keycloak at `http://localhost:8180`. Once per emulator start (or after plugging in a phone),
+connect the device's `localhost` to the computer:
 
 ```bash
 adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180
@@ -279,15 +279,184 @@ adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180
 
 This works the same for the emulator and a USB phone. (The emulator's usual address for the
 computer, `10.0.2.2`, is a local network address, and Android 17 blocks apps from those without
-an extra permission.) To use another server, build with
-`./gradlew installDebug -PserverUrl=https://... -PsignInUrl=https://.../realms/drivemetrics`.
+an extra permission.)
 
-Sign in with the demo account `demo@drivemetrics.app` / `demo1234` (it is in Keycloak; the
-server gives it eight weeks of demo trips on its first sign-in), create an account in the
-app, or choose **Try the demo**, which works without the server.
-The passwords in `compose.yaml` are for local development only; to use your own, copy
-`.env.example` to `.env` and fill it in (`.env` is not committed). Tables are created and
-updated by the numbered scripts in `server/src/main/resources/db/migration` when the server starts.
+**3. Run the app**
+
+*Emulator*
+
+1. Open the project in Android Studio and let Gradle sync.
+2. Create a device in **Tools → Device Manager** and start it.
+3. Choose it in the device dropdown and press **Run**.
+
+*Phone on a USB cable*
+
+1. On the phone: **Settings → About phone**, tap **Build number** 7 times, then turn on
+   **USB debugging** in **Developer options**.
+2. Connect it with a USB cable and accept the debugging prompt on the phone.
+3. Check that `adb devices` lists it, then choose it in Android Studio and press **Run**.
+
+*From a terminal* (with a device connected or an emulator running):
+
+```bash
+./gradlew installDebug
+```
+
+**4. Sign in.** Open **Drivo** and sign in with the demo account `demo@drivemetrics.app` /
+`demo1234` (the server gives it eight weeks of demo trips on its first sign-in), create an
+account, or choose **Try the demo**. A full demo loop takes about three minutes: the car parks,
+a trip starts by itself, the car drives and the trip ends by itself.
+
+The support team's page is <http://localhost:8080/support> (key `local-support-key`, or
+`SUPPORT_AGENT_KEY` in `.env`).
+
+### Run on a phone, anywhere
+
+The server still runs in Docker on this computer, and an ngrok tunnel (also in Docker) gives it
+one fixed public address, `https://<name>.ngrok-free.dev`. The release APK is built for that
+address, so it works on any Android phone with internet, including **Sign in with Google**.
+
+```mermaid
+flowchart LR
+    phone["Phone<br/>(release APK)"] -- "https" --> ngrok["ngrok<br/>(public address)"]
+    ngrok -- "tunnel" --> proxy
+    subgraph computer["This computer (Docker)"]
+        proxy["Proxy<br/>(proxy/Caddyfile)"] -- "/realms/..." --> kc["Keycloak"]
+        proxy -- "everything else" --> server["Server"] --> pg[("PostgreSQL")]
+    end
+    phone -- "Sign in with Google" --> google["Google"]
+```
+
+The proxy puts the server and Keycloak on one address; Keycloak's admin console is not
+reachable through it. The public address is needed for Google too: Google returns users only
+to `https` addresses with a real domain, never to a plain `http` address.
+
+**1. ngrok.** Sign up for free at <https://ngrok.com>. In the dashboard, **Domains** shows the
+account's free domain (`<name>.ngrok-free.dev`) and **Your Authtoken** the token. Put both in `.env`:
+
+```
+PUBLIC_URL=https://<name>.ngrok-free.dev
+NGROK_AUTHTOKEN=<token>
+```
+
+**2. Google** (optional; in the Google Cloud console, **Google Auth Platform**):
+
+- **Clients**: create an OAuth client of type *Web application* (or open the existing one), add
+  the authorized redirect URI `https://<name>.ngrok-free.dev/realms/drivemetrics/broker/google/endpoint`,
+  and put its ID and secret in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+- **Audience**: **Publish app**, so any Google account may sign in. In testing mode only the
+  accounts under **Test users** can. Only the basic scopes (name, email) are used, so publishing
+  needs no review.
+
+**3. Start the server**
+
+```powershell
+.\scripts\start-server.ps1        # Windows (PowerShell)
+```
+```bash
+./scripts/start-server.sh         # macOS, Linux
+```
+
+The script sets `KEYCLOAK_URL` in `.env` to the public address (Keycloak puts it in every
+sign-in token, and the server accepts only tokens that carry it), creates a support team key if
+there is none, builds and starts everything, and checks the server and Keycloak through the
+public address. It prints the support page's address and key. Stop everything with
+`docker compose --profile public down`.
+
+**4. Build the APK** for the public address:
+
+```bash
+./gradlew assembleRelease -PpublicUrl=https://<name>.ngrok-free.dev
+```
+
+or put `publicUrl=https://<name>.ngrok-free.dev` in `local.properties` (not committed) and build
+in Android Studio. The phone APK is `app/build/outputs/apk/release/app-arm64-v8a-release.apk`
+(see [Release build](#release-build)). To share it, attach it to a GitHub release
+(**Releases → Draft a new release**), so it can be downloaded straight on a phone.
+
+**5. Install and sign in on the phone**
+
+1. Download the APK on the phone and open it. Android asks once to allow installing from the
+   browser or the Files app: allow it. If an older Drivo is installed, uninstall it first.
+2. Open **Drivo** and sign in: **Continue with Google**, the demo account
+   `demo@drivemetrics.app` / `demo1234`, or **Create account**.
+3. The first time a page of the server opens in the browser (Google sign-in), ngrok shows
+   *"You are about to visit ..."*: tap **Visit Site**. It does not come back for 7 days. This
+   page belongs to ngrok's free plan; the app's own requests never see it.
+
+The support team's page is `https://<name>.ngrok-free.dev/support`, with the key the script printed.
+
+**Running the server on another computer.** The address belongs to the ngrok account, not to the
+computer, so the same APK reaches any computer that runs the script with the same `.env`:
+
+1. Install Docker Desktop and start it.
+2. Get the project (`git clone`, or on GitHub **Code → Download ZIP** and unpack it).
+3. Copy the `.env` file into the project folder (next to `compose.yaml`). It holds the ngrok and
+   Google keys, so copy it privately, never through git.
+4. Stop the server on the first computer (`docker compose --profile public down`): one public
+   address leads to one computer at a time.
+5. Run `.\scripts\start-server.ps1` (Windows) or `./scripts/start-server.sh` (macOS, Linux).
+
+Each computer has its own database, so accounts created on one are not on the other; the demo
+account is on both.
+
+**Limits.** The computer must be on, awake and online while the app is used. ngrok's free plan
+allows a limited amount of traffic a month. The passwords in `compose.yaml` are local defaults,
+and Keycloak's admin console stays reachable only on the computer itself
+(<http://localhost:8180/admin>).
+
+### Release build
+
+The release build is what you give to other people: it is smaller and faster, has no debug
+logs, and is signed with the project's release key.
+
+```bash
+./gradlew assembleRelease                                          # for the local server
+./gradlew assembleRelease -PpublicUrl=https://<name>.ngrok-free.dev  # for the public address
+```
+
+The APKs are in `app/build/outputs/apk/release/`, one per processor type, because the street
+map brings native code for each one:
+
+| File | For |
+| --- | --- |
+| `app-arm64-v8a-release.apk` | Almost every phone from the last ten years |
+| `app-armeabi-v7a-release.apk` | Older 32-bit phones |
+| `app-x86_64-release.apk` | The emulator |
+
+Install one with `adb install <file>`, or copy it to the phone and open it there.
+A phone that has the debug version must uninstall it first, because the two are signed
+with different keys.
+
+**Signing.** The release key is never committed. Copy `keystore.properties.example` to
+`keystore.properties` and fill in the path to the key file and its passwords; without it, the
+release APKs come out unsigned (as on CI) and cannot be installed. Keep the key file and its
+password backed up: an installed app only accepts updates signed with the same key.
+
+**Shrinking.** R8 removes unused code and resources and shortens names, which is why the phone
+APK is about 16 MB instead of 55 MB. The libraries bring their own rules for what must be kept;
+extra rules for our own code would go in `app/src/main/keepRules/`.
+
+**Other servers.** To point the app at any other server, build with
+`-PserverUrl=https://... -PsignInUrl=https://.../realms/drivemetrics`.
+
+### Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| `docker compose` or the start script fails | Is Docker Desktop running? `docker compose --profile public logs tunnel` shows ngrok's reason, for example a wrong token, or the address already in use on another computer |
+| The app cannot reach the local server | Run `adb reverse` again (needed after every emulator start or reconnect) and check `curl http://localhost:8080/health` |
+| The app cannot reach the public address | Open `https://<name>.ngrok-free.dev/health` in the phone's browser; it should say `"status":"ok"`. If not, the computer is off, asleep, or the script was not run |
+| Google says `redirect_uri_mismatch` | The redirect URI in the Google client is missing or has a typo |
+| Google says the app is in testing, or access is blocked | Publish the app under **Audience**, or add that Google account as a test user |
+| The app keeps asking to sign in again | The APK was built for another address than `PUBLIC_URL` in `.env` (or than `localhost`) |
+| The APK does not install | Uninstall the older Drivo first; it was signed with another key |
+
+## Server
+
+PostgreSQL, Keycloak (sign-in) and the server run in Docker (`compose.yaml`). Tables are created
+and updated by the numbered scripts in `server/src/main/resources/db/migration` when the server
+starts.
 
 **Keycloak.** The realm `drivemetrics` is created from `keycloak/drivemetrics-realm.json` on the
 first start: the app's client (public, no secret; returns to `com.example.gpstracker:/oauth2redirect`),
@@ -302,13 +471,15 @@ existing setups and saved data keep working: the Keycloak realm `drivemetrics` a
 the database names, the phone's database file, the release key's alias and the demo account
 `demo@drivemetrics.app`.
 
-**Sign in with Google** (optional). In the Google Cloud console, create an OAuth client of type
-*Web application* with the redirect URI
-`http://localhost:8180/realms/drivemetrics/broker/google/endpoint`, then put its ID and secret
-in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` and run `docker compose up -d`.
-The setup step then turns Google sign-in on; with the two values empty it turns it off again.
-The name Google shows on its page ("to continue to ...") is the app name on the OAuth
-consent screen in the Google Cloud console. The secret stays in `.env`, never in git.
+**Sign in with Google** (optional). Keycloak signs in with Google for the app, using an OAuth
+client of type *Web application* from the Google Cloud console. Its redirect URI is
+`<KEYCLOAK_URL>/realms/drivemetrics/broker/google/endpoint`: the public address on a phone
+(see [Run on a phone, anywhere](#run-on-a-phone-anywhere)), or
+`http://localhost:8180/realms/drivemetrics/broker/google/endpoint` for the local setup. With
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`, the setup step turns Google sign-in on
+after every start; with the two values empty it turns it off again. The name Google shows on its
+page ("to continue to ...") is the app name on the OAuth consent screen. The secret stays in
+`.env`, never in git.
 
 | Endpoint | What it does |
 | --- | --- |
@@ -357,61 +528,33 @@ Both sides talk over a WebSocket with small JSON events such as
 are saved in PostgreSQL. A message written without a connection waits on the phone and is
 sent when the connection is back; the server stores each message once, even if it arrives twice.
 
-## Run the app
+## Run the tests
 
-Requirements: Android Studio (or JDK 17 and the Android SDK) and an emulator or a phone.
-
-**Emulator**
-
-1. Open the project in Android Studio and let Gradle sync.
-2. Create a device in **Tools → Device Manager** and start it.
-3. Choose it in the device dropdown and press **Run**.
-
-**Physical phone**
-
-1. On the phone: **Settings → About phone**, tap **Build number** 7 times, then turn on
-   **USB debugging** in **Developer options**.
-2. Connect it with a USB cable and accept the debugging prompt on the phone.
-3. Check that `adb devices` lists it, then choose it in Android Studio and press **Run**.
-
-**From a terminal** (with a device connected or an emulator running):
+Unit tests (no device needed):
 
 ```bash
-./gradlew installDebug
+./gradlew :tracing:test :model:test :telematics:test :domain:test :simulator:test :server:test :app:testDebugUnitTest
 ```
 
-Then open **Drivo**. Choose **Try the demo**, or tap **Sign in** and use
-`demo@drivemetrics.app` / `demo1234` (this needs the server and Keycloak
-running, see above). A full demo loop takes about three minutes: the car
-parks, a trip starts by itself, the car drives and the trip ends by itself.
+The server's database tests start a throwaway PostgreSQL in Docker. Without Docker running
+they are skipped; on CI they always run.
 
-### Release build
-
-The release build is what you give to other people: it is smaller and faster, has no debug
-logs, and is signed with the project's release key.
+UI and database tests (an emulator or a phone must be connected):
 
 ```bash
-./gradlew assembleRelease
+./gradlew connectedDebugAndroidTest
 ```
 
-The APKs are in `app/build/outputs/apk/release/`, one per processor type, because the street
-map brings native code for each one:
+## Code quality
 
-| File | For |
-| --- | --- |
-| `app-arm64-v8a-release.apk` | Almost every phone from the last ten years |
-| `app-armeabi-v7a-release.apk` | Older 32-bit phones |
-| `app-x86_64-release.apk` | The emulator |
+The same checks run on GitHub for every push (see the CI badge above).
 
-Install one with `adb install <file>`, or copy it to the phone and open it there.
-A phone that has the debug version must uninstall it first, because the two are signed
-with different keys.
+```bash
+./gradlew ktlintCheck      # code style; ./gradlew ktlintFormat fixes most of it
+./gradlew detekt           # code smells and complexity
+./gradlew koverHtmlReport  # test coverage of the pure-Kotlin modules
+./gradlew koverVerify      # fails if that coverage is below 80 %
+```
 
-**Signing.** The release key is never committed. Copy `keystore.properties.example` to
-`keystore.properties` and fill in the path to the key file and its passwords; without it, the
-release APKs come out unsigned (as on CI) and cannot be installed. Keep the key file and its
-password backed up: an installed app only accepts updates signed with the same key.
-
-**Shrinking.** R8 removes unused code and resources and shortens names, which is why the phone
-APK is about 16 MB instead of 55 MB. The libraries bring their own rules for what must be kept;
-extra rules for our own code would go in `app/src/main/keepRules/`.
+Reports are written to `build/reports/`. Style rules live in `.editorconfig`, code check
+rules in `config/detekt/detekt.yml`; both explain each change from the defaults.

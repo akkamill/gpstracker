@@ -1,0 +1,16 @@
+# What the server image build (server/Dockerfile, context: the project folder) may see.
+# Everything else stays out, above all .env with its secrets.
+*
+!gradlew
+!gradle/
+!settings.gradle.kts
+!build.gradle.kts
+!gradle.properties
+!tracing/
+!model/
+!telematics/
+!domain/
+!simulator/
+!server/
+**/build/
+**/.gradle/
