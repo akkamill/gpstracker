@@ -1,6 +1,6 @@
 # Drivo – UI Specification (v2, UI-first)
 
-Implementation spec for Claude Code. Project: `gpstracker`, package `com.example.gpstracker`, Kotlin + Jetpack Compose + Material 3. Android only.
+Implementation spec. Project: `gpstracker`, package `com.example.gpstracker`, Kotlin + Jetpack Compose + Material 3. Android only.
 
 v2 adds: sign in / sign up with vehicle setup, fuel and money estimates, and an Insights tab comparing the driver with a benchmark driver.
 

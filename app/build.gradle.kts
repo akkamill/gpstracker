@@ -35,6 +35,37 @@ val releaseSigning: ReleaseSigning = run {
     )
 }
 
+/**
+ * Where the app finds the server and the sign-in service (Keycloak):
+ *
+ * - publicUrl=https://<name>.ngrok-free.dev: the public address (the proxy and tunnel in
+ *   compose.yaml), which serves both, sign-in under /realms/drivemetrics. The release APK for
+ *   any phone, anywhere. Give it with -PpublicUrl=... or put it in local.properties (not
+ *   committed), so Android Studio's Run button uses it too.
+ * - Default: the server in Docker on this computer, http://localhost:8080 and :8180, with
+ *   "adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180" once per device start
+ *   (emulator or USB phone). Android 17 blocks apps from local network addresses such as
+ *   10.0.2.2 without an extra permission, so the device's own localhost is used.
+ * - serverUrl=https://... and signInUrl=https://.../realms/drivemetrics: any other server.
+ *
+ * Both must be the addresses the server trusts (OIDC_ISSUER).
+ */
+class ServerAddress(val serverUrl: String, val signInUrl: String)
+
+val serverAddress: ServerAddress = run {
+    val localProperties = Properties()
+    providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+        .asText.orNull?.let { localProperties.load(it.reader()) }
+    fun property(key: String): String? =
+        providers.gradleProperty(key).orNull ?: localProperties.getProperty(key)?.takeIf { it.isNotBlank() }
+    val publicUrl = property("publicUrl")?.trimEnd('/')
+    ServerAddress(
+        serverUrl = property("serverUrl") ?: publicUrl ?: "http://localhost:8080",
+        signInUrl = property("signInUrl") ?: publicUrl?.let { "$it/realms/drivemetrics" }
+            ?: "http://localhost:8180/realms/drivemetrics",
+    )
+}
+
 android {
     namespace = "com.example.gpstracker"
     compileSdk {
@@ -50,19 +81,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // The project's server. For the server in Docker on this computer, run
-        // "adb reverse tcp:8080 tcp:8080" once per device start: the device's localhost:8080 then
-        // leads to this computer, for the emulator and a USB phone alike. (Android 17 blocks apps
-        // from local network addresses such as 10.0.2.2 without an extra permission.)
-        // For another server, build with -PserverUrl=https://...
-        val serverUrl = providers.gradleProperty("serverUrl").getOrElse("http://localhost:8080")
-        buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
-
-        // The sign-in service (Keycloak) and its realm. Locally it runs next to the server in
-        // Docker on port 8180 ("adb reverse tcp:8180 tcp:8180"); build with -PsignInUrl=https://...
-        // for another one. It must be the same address the server trusts (OIDC_ISSUER).
-        val signInUrl = providers.gradleProperty("signInUrl").getOrElse("http://localhost:8180/realms/drivemetrics")
-        buildConfigField("String", "SIGN_IN_URL", "\"$signInUrl\"")
+        // The project's server and the sign-in service (Keycloak), see ServerAddress above.
+        buildConfigField("String", "SERVER_URL", "\"${serverAddress.serverUrl}\"")
+        buildConfigField("String", "SIGN_IN_URL", "\"${serverAddress.signInUrl}\"")
         // the sign-in page returns to the app through this address: <scheme>:/oauth2redirect
         manifestPlaceholders["appAuthRedirectScheme"] = "com.example.gpstracker"
     }

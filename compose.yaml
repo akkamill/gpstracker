@@ -1,13 +1,16 @@
 # The project's server, its database and the sign-in service, running in containers on this computer.
 #
-#   ./gradlew :server:installDist      build the server
-#   docker compose up --build -d       start PostgreSQL, Keycloak and the server
+#   docker compose up --build -d       build the server and start PostgreSQL, Keycloak and the server
 #   curl http://localhost:8080/health  check that the server and its database are up
 #   docker compose down                stop (the data stays in the "db-data" volume)
 #
 # The app uses http://localhost:8080 (server) and http://localhost:8180 (sign-in); run
 #   adb reverse tcp:8080 tcp:8080 && adb reverse tcp:8180 tcp:8180
 # so that the emulator's (or a USB phone's) localhost leads here.
+#
+# Public address for any phone, anywhere (the release APK): scripts/start-server.ps1 (Windows)
+# or scripts/start-server.sh (macOS, Linux) start everything with the "public" profile, which
+# adds an ngrok tunnel to the proxy below. See README, "Run on a phone, anywhere".
 # The passwords below are for local development only. For anything else, put real values in a
 # .env file next to this one (it is not committed); see .env.example.
 services:
@@ -102,7 +105,10 @@ services:
     restart: "no"
 
   server:
-    build: ./server
+    # built from the source inside Docker; the context is the whole project, see server/Dockerfile
+    build:
+      context: .
+      dockerfile: server/Dockerfile
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/drivemetrics
       DATABASE_USER: drivemetrics
@@ -127,6 +133,31 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+    restart: unless-stopped
+
+  # One address for both: /realms/... to Keycloak, the rest to the server (proxy/Caddyfile).
+  # http://localhost:8000 on this computer; the tunnel below makes it public over https.
+  proxy:
+    image: caddy:2-alpine
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:8000:80"
+    depends_on:
+      - server
+      - keycloak
+    restart: unless-stopped
+
+  # The public https address (PUBLIC_URL, an ngrok domain) leads to the proxy, from whichever
+  # computer runs it. Only with "--profile public", which the start-server scripts add.
+  tunnel:
+    image: ngrok/ngrok:3
+    profiles: ["public"]
+    command: ["http", "--url=${PUBLIC_URL:-}", "proxy:80", "--log=stdout"]
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on:
+      - proxy
     restart: unless-stopped
 
 volumes:

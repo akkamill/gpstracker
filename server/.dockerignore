@@ -1,3 +1,0 @@
-# Only the built server goes into the image.
-*
-!build/install/

@@ -23,7 +23,11 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "gpstracker"
-include(":app")
+// The Android app needs the Android SDK. The server image is built in Docker without one
+// (-PserverOnly=true, see server/Dockerfile), so there the app is left out.
+if (providers.gradleProperty("serverOnly").orNull != "true") {
+    include(":app")
+}
 include(":tracing")
 include(":model")
 include(":telematics")
